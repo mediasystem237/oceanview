@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Unit;
+use App\Support\NightOccupancy;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -107,7 +108,7 @@ class AvailabilitySearch
             ->whereIn('status', \App\Models\BookingRequest::BLOCKING_STATUSES)
             ->where('check_in', '<', $end->toDateString())
             ->where('check_out', '>', $start->toDateString())
-            ->get(['check_in', 'check_out']);
+            ->get(['status', 'check_in', 'check_out']);
         $blocked = $unit->blockedDates()
             ->where('start_date', '<', $end->toDateString())
             ->where('end_date', '>', $start->toDateString())
@@ -116,8 +117,7 @@ class AvailabilitySearch
 
         $days = [];
         for ($day = $start; $day->lt($end); $day = $day->addDay()) {
-            $isTaken = $taken->contains(fn ($b) => $day->gte($b->check_in) && $day->lt($b->check_out))
-                || $blocked->contains(fn ($b) => $day->gte($b->start_date) && $day->lt($b->end_date));
+            $isTaken = NightOccupancy::isTaken($day, $taken, $blocked);
 
             $price = $isTaken ? null : $this->pricing->nightPrice($unit, $day, $periods)[0];
 

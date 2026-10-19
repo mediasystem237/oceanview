@@ -54,6 +54,44 @@
   );
 }
 
+/*
+ * Extranet availability grid. Every day column has the same width whatever its
+ * content (bars are absolutely positioned, labels never size a column).
+ * Bars are placed in "day units": --l / --r are column offsets (0.5 = mid-column).
+ */
+.avail-grid {
+  --label-w: 8.5rem;
+  --day-w: 44px;
+  display: grid;
+  grid-template-columns: var(--label-w) minmax(calc(var(--days) * var(--day-w)), 1fr);
+}
+
+@media (min-width: 768px) {
+  .avail-grid { --label-w: 14rem; }
+}
+
+.avail-days {
+  display: grid;
+  grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+}
+
+.avail-bar {
+  --il: 2px;
+  --ir: 2px;
+  position: absolute;
+  top: calc(var(--lane) * 30px + 11px);
+  height: 26px;
+  left: calc(var(--l) / var(--days) * 100% + var(--il));
+  width: calc((var(--r) - var(--l)) / var(--days) * 100% - var(--il) - var(--ir));
+}
+
+.avail-bar.clip-start { --il: 0px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.avail-bar.clip-end { --ir: 0px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+
+.avail-row {
+  height: calc(var(--lanes) * 30px + 18px);
+}
+
 .prose :where(a):not(:where([class~="not-prose"] *)) {
   color: var(--color-primary);
 }

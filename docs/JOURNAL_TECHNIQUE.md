@@ -149,3 +149,23 @@
 ## 2026-10-19 — Bonne pratique : photos optimisées à l'upload (GD)
 
 Toute photo (hébergement, image d'accueil) passe par `App\Services\ImageOptimizer` : orientation EXIF corrigée, largeur max 1920 px, JPEG qualité 80 progressif, vignette 640 px pour les cartes/listes (`unit_photos.thumb_path`). Une photo de téléphone de 6 Mo tombe à ~300 Ko. Format illisible par GD (HEIC) : on garde l'original plutôt que de refuser. Photos existantes : `php artisan photos:optimize` (avec `--dry-run`), idempotent (remplacement seulement si gain > 10 %).
+
+## 2026-10-19 — Calendrier des disponibilités : colonnes de largeurs inégales
+
+**Symptôme** : dans la grille 14 j / 30 j, certaines colonnes de jours étaient plus larges que d'autres, les noms des clients élargissaient la case d'arrivée, et un séjour apparaissait comme une suite de cases (deux séjours consécutifs se confondaient).
+
+**Cause racine** : un `<table>` en `table-layout: auto` dimensionne chaque colonne d'après son contenu le plus large. Le nom du client dans la case d'arrivée (même avec `truncate`) et les prix (« 36,9k ») comptaient dans ce calcul ; `min-w-12` fixait un minimum, pas une largeur. Et une case par nuit ne peut pas représenter un séjour continu.
+
+**Correctif** : grille CSS (`.avail-grid`, `.avail-days` : `repeat(N, minmax(0, 1fr))`, 44 px minimum par jour) ; les séjours sont des barres en position absolue (`--l` / `--r` en « unités de colonne », 0,5 = milieu : arrivée l'après-midi, départ le matin), avec 2 px de retrait de chaque côté pour séparer deux séjours qui se suivent. Règle « nuit vendue » centralisée dans `App\Support\NightOccupancy`, utilisée par la grille, ses totaux et l'API publique du calendrier (test qui compare les deux).
+
+**Leçon réutilisable** : pour un planning, ne jamais laisser le contenu dimensionner les colonnes : grille à colonnes fixes + éléments positionnés par-dessus. Une seule fonction pour « est-ce occupé ? », sinon le total « Libres », l'infobulle et l'API finissent par diverger.
+
+## 2026-10-19 — DaisyUI v5 : les textes d'aide `.label` débordent
+
+**Symptôme** : page Paramètres, les phrases d'aide sous les champs sortaient de la carte ; le formulaire n'occupait que la moitié de l'écran.
+
+**Cause racine** : en DaisyUI v5, `.label` applique `white-space: nowrap` (pensé pour de courts libellés). Les phrases longues ne revenaient pas à la ligne. La demi-largeur venait d'un `max-w-3xl` sur le formulaire.
+
+**Correctif** : `class="label whitespace-normal"` pour toute aide de plus de quelques mots ; page restructurée en sections pleine largeur (sommaire collant, titre et explication à gauche, champs à droite, barre d'enregistrement collante).
+
+**Leçon réutilisable** : `.label` = libellé court. Pour une phrase d'aide : `label whitespace-normal`, ou un simple `<p class="text-xs text-base-content/60">`.
