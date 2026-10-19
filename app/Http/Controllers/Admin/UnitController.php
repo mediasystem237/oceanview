@@ -89,6 +89,8 @@ class UnitController extends Controller
             'amenities' => array_values(array_unique($request->input('amenities', []))),
             'capacity' => $request->integer('capacity'),
             'price_per_night' => $request->input('price_per_night'),
+            'weekend_price' => $request->input('weekend_price'),
+            'min_nights' => $request->integer('min_nights') ?: 1,
             'is_active' => $request->boolean('is_active'),
         ];
     }

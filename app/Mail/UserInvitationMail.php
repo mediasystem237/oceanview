@@ -27,7 +27,7 @@ class UserInvitationMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'emails.users.invitation',
+            markdown: 'emails.users.invitation',
             with: [
                 'acceptUrl' => route('invitations.accept', $this->user->invitation_token),
             ],

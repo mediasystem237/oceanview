@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BlockedDate;
 use App\Models\BookingRequest;
 use App\Models\Unit;
+use App\Services\PricingService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ class AvailabilityController extends Controller
 {
     private const ALLOWED_SPANS = [14, 30];
 
-    public function index(Request $request)
+    public function index(Request $request, PricingService $pricing)
     {
         $span = in_array((int) $request->query('jours'), self::ALLOWED_SPANS, true) ? (int) $request->query('jours') : 14;
 
@@ -40,12 +41,15 @@ class AvailabilityController extends Controller
             ->get()
             ->groupBy('unit_id');
 
+        $periods = $pricing->periodsFor($start->toDateString(), $end->toDateString());
+
         $grid = $units->mapWithKeys(fn (Unit $unit) => [
-            $unit->id => $days->map(fn (CarbonImmutable $day) => $this->cellFor(
-                $day,
-                $bookings->get($unit->id, collect()),
-                $blocks->get($unit->id, collect()),
-            )),
+            $unit->id => $days->map(function (CarbonImmutable $day) use ($unit, $bookings, $blocks, $pricing, $periods) {
+                $cell = $this->cellFor($day, $bookings->get($unit->id, collect()), $blocks->get($unit->id, collect()));
+                $cell['price'] = $cell['state'] === 'free' ? $pricing->nightPrice($unit, $day, $periods)[0] : null;
+
+                return $cell;
+            }),
         ]);
 
         return view('admin.availability.index', [

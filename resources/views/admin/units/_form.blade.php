@@ -122,9 +122,23 @@
                 </fieldset>
 
                 <fieldset class="fieldset">
-                    <x-input-label for="price_per_night" value="Tarif indicatif / nuit (FCFA)" />
-                    <x-text-input id="price_per_night" name="price_per_night" type="number" min="0" step="1000" :value="old('price_per_night', $unit->price_per_night)" />
+                    <x-input-label for="price_per_night" value="Prix par nuit (FCFA)" />
+                    <x-text-input id="price_per_night" name="price_per_night" type="number" min="0" step="500" :value="old('price_per_night', $unit->price_per_night)" />
                     <x-input-error :messages="$errors->get('price_per_night')" />
+                </fieldset>
+
+                <fieldset class="fieldset">
+                    <x-input-label for="weekend_price" value="Prix week-end (FCFA, optionnel)" />
+                    <x-text-input id="weekend_price" name="weekend_price" type="number" min="0" step="500" :value="old('weekend_price', $unit->weekend_price)" />
+                    <p class="label whitespace-normal">Nuits du vendredi et du samedi. Vide = prix normal.</p>
+                    <x-input-error :messages="$errors->get('weekend_price')" />
+                </fieldset>
+
+                <fieldset class="fieldset">
+                    <x-input-label for="min_nights" value="Séjour minimum (nuits)" />
+                    <x-text-input id="min_nights" name="min_nights" type="number" min="1" max="60" :value="old('min_nights', $unit->min_nights ?? 1)" />
+                    <p class="label whitespace-normal">Les saisons peuvent imposer davantage (voir Tarifs).</p>
+                    <x-input-error :messages="$errors->get('min_nights')" />
                 </fieldset>
 
                 <label class="label gap-2">

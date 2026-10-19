@@ -27,7 +27,7 @@ class NewBookingRequestMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'emails.booking-requests.new',
+            markdown: 'emails.booking-requests.new',
         );
     }
 }

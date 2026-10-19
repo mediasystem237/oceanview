@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Unit;
+use App\Services\PricingService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -60,6 +61,15 @@ class StoreBookingRequestRequest extends FormRequest
                 && ! $validator->errors()->has('check_out')
                 && ! $unit->isAvailable($this->input('check_in'), $this->input('check_out'))) {
                 $validator->errors()->add('check_in', __('Ces dates ne sont plus disponibles pour cet hébergement.'));
+            }
+
+            if ($this->filled('check_in') && $this->filled('check_out')
+                && ! $validator->errors()->has('check_in')
+                && ! $validator->errors()->has('check_out')) {
+                $quote = app(PricingService::class)->quote($unit, $this->input('check_in'), $this->input('check_out'));
+                if (! $quote['meets_min_nights']) {
+                    $validator->errors()->add('check_out', __('Pour ces dates, le séjour minimum est de :count nuit(s).', ['count' => $quote['min_nights']]));
+                }
             }
         });
     }

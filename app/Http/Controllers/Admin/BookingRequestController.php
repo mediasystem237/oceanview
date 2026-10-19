@@ -6,6 +6,7 @@ use App\Exceptions\ReservationException;
 use App\Http\Controllers\Controller;
 use App\Models\BookingRequest;
 use App\Models\Unit;
+use App\Services\PricingService;
 use App\Services\ReservationService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -93,7 +94,13 @@ class BookingRequestController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('admin.booking-requests.show', $booking)->with('status', 'Réservation '.$booking->reference.' créée.');
+        $message = 'Réservation '.$booking->reference.' créée.';
+        $quote = app(PricingService::class)->quote($booking->unit, $booking->check_in->toDateString(), $booking->check_out->toDateString());
+        if (! $quote['meets_min_nights']) {
+            $message .= ' Attention : la durée minimale pour ces dates est de '.$quote['min_nights'].' nuit(s).';
+        }
+
+        return redirect()->route('admin.booking-requests.show', $booking)->with('status', $message);
     }
 
     public function show(BookingRequest $bookingRequest)
@@ -113,7 +120,7 @@ class BookingRequestController extends Controller
         ]);
     }
 
-    public function updateDetails(Request $request, BookingRequest $bookingRequest)
+    public function updateDetails(Request $request, BookingRequest $bookingRequest, ReservationService $reservations)
     {
         abort_unless($bookingRequest->isActive(), 403, 'Cette réservation est clôturée et ne peut plus être modifiée.');
 
@@ -132,6 +139,20 @@ class BookingRequestController extends Controller
             if (! $unit->isAvailable($data['check_in'], $data['check_out'], $bookingRequest->id)) {
                 return back()->withInput()->with('error', 'Ces dates ne sont pas disponibles pour cet hébergement.');
             }
+        }
+
+        // Re-price when the stay changes, unless the manager typed a different amount by hand.
+        $amountUntouched = ! array_key_exists('total_amount', $data)
+            || (float) $data['total_amount'] === (float) $bookingRequest->total_amount;
+        if ($datesChanged && $amountUntouched) {
+            $quote = app(PricingService::class)->quote(Unit::findOrFail($data['unit_id']), $data['check_in'], $data['check_out']);
+            $data['total_amount'] = $quote['subtotal'];
+            $data['discount_amount'] = $quote['discount'];
+            $data['price_breakdown'] = $reservations->breakdownSnapshot($quote);
+        }
+
+        if (array_key_exists('discount_amount', $data) && $data['discount_amount'] === null) {
+            unset($data['discount_amount']);
         }
 
         $bookingRequest->update($data);
@@ -203,7 +224,6 @@ class BookingRequestController extends Controller
 
         $data = $request->validate($rules);
         $data['email'] ??= '';
-        $data['discount_amount'] ??= 0;
 
         return $data;
     }

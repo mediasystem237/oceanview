@@ -30,7 +30,7 @@ class ContactMessageMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'emails.contact-message',
+            markdown: 'emails.contact-message',
         );
     }
 }

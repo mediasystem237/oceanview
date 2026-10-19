@@ -21,6 +21,10 @@ class HotelSetting extends Model
         'cancellation_policy',
         'house_rules',
         'deposit_percentage',
+        'long_stay_nights',
+        'long_stay_discount',
+        'monthly_stay_nights',
+        'monthly_stay_discount',
     ];
 
     protected $casts = [

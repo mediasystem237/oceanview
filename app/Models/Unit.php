@@ -23,12 +23,16 @@ class Unit extends Model
         'amenities',
         'capacity',
         'price_per_night',
+        'weekend_price',
+        'min_nights',
         'is_active',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
         'price_per_night' => 'decimal:2',
+        'weekend_price' => 'decimal:2',
+        'min_nights' => 'integer',
         'amenities' => 'array',
     ];
 

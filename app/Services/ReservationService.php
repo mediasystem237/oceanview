@@ -12,6 +12,23 @@ use Illuminate\Support\Facades\Mail;
 
 class ReservationService
 {
+    public function __construct(private PricingService $pricing)
+    {
+    }
+
+    /** Stored on the reservation so the invoice shows how the price was built, even if rates change later. */
+    public function breakdownSnapshot(array $quote): ?array
+    {
+        if (! $quote['priced']) {
+            return null;
+        }
+
+        return [
+            'lines' => $quote['breakdown'],
+            'discount_rule' => $quote['discount_rule'],
+        ];
+    }
+
     /** Statuses the guest is told about by email. */
     private const NOTIFIED_STATUSES = [
         BookingRequest::STATUS_CONFIRMED,
@@ -33,18 +50,24 @@ class ReservationService
             throw new ReservationException('Ces dates ne sont plus disponibles pour cet hébergement.');
         }
 
-        $total = array_key_exists('total_amount', $data) && $data['total_amount'] !== null
-            ? (float) $data['total_amount']
-            : BookingRequest::suggestedTotal($unit, $data['check_in'], $data['check_out']);
+        $quote = $this->pricing->quote($unit, $data['check_in'], $data['check_out']);
 
-        return DB::transaction(function () use ($data, $by, $status, $total) {
+        $manualTotal = isset($data['total_amount']) && $data['total_amount'] !== null;
+        $total = $manualTotal ? (float) $data['total_amount'] : $quote['subtotal'];
+        $discount = isset($data['discount_amount']) && $data['discount_amount'] !== null
+            ? (float) $data['discount_amount']
+            : ($manualTotal ? 0.0 : $quote['discount']);
+        $due = $total === null ? null : max(0, $total - $discount);
+
+        return DB::transaction(function () use ($data, $by, $status, $total, $discount, $due, $quote, $manualTotal) {
             $booking = BookingRequest::create([
                 ...$data,
                 'status' => $status,
                 'source' => $data['source'] ?? BookingRequest::SOURCE_WEBSITE,
                 'total_amount' => $total,
-                'discount_amount' => $data['discount_amount'] ?? 0,
-                'deposit_amount' => $data['deposit_amount'] ?? BookingRequest::suggestedDeposit($total),
+                'discount_amount' => $discount,
+                'deposit_amount' => $data['deposit_amount'] ?? BookingRequest::suggestedDeposit($due),
+                'price_breakdown' => $manualTotal ? null : $this->breakdownSnapshot($quote),
                 'confirmed_at' => $status === BookingRequest::STATUS_CONFIRMED ? now() : null,
                 'created_by' => $by?->id,
             ]);

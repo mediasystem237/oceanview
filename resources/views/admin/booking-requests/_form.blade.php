@@ -1,6 +1,5 @@
 @php
     $isManager = auth()->user()->isManager();
-    $prices = $units->mapWithKeys(fn ($unit) => [$unit->id => (float) ($unit->price_per_night ?? 0)]);
     $value = fn (string $field, $default = null) => old($field, $booking->{$field} ?? $default);
     $dateValue = fn (string $field) => old($field, $booking->{$field}?->toDateString());
 @endphp
@@ -22,20 +21,28 @@
 
 <div class="grid xl:grid-cols-3 gap-6"
      x-data="{
-        prices: @js($prices),
         unitId: @js((string) $value('unit_id', '')),
         checkIn: @js($dateValue('check_in') ?? ''),
         checkOut: @js($dateValue('check_out') ?? ''),
         total: @js($value('total_amount') !== null ? (float) $value('total_amount') : null),
         totalTouched: @js($booking->exists || old('total_amount') !== null),
         depositRate: {{ (int) (config('hotel.deposit_percentage') ?? 30) }},
+        quote: null,
         get nights() {
             if (! this.checkIn || ! this.checkOut) return 0;
             const diff = (new Date(this.checkOut) - new Date(this.checkIn)) / 86400000;
             return diff > 0 ? Math.round(diff) : 0;
         },
-        get suggested() { return (this.prices[this.unitId] ?? 0) * this.nights },
-        refresh() { if (! this.totalTouched) this.total = this.suggested || null },
+        get suggested() { return this.quote?.subtotal_raw ?? 0 },
+        async refresh() {
+            this.quote = null;
+            if (! this.unitId || this.nights < 1) return;
+            const params = new URLSearchParams({ unit: this.unitId, arrivee: this.checkIn, depart: this.checkOut, except: @js((string) ($booking->id ?? '')) });
+            const response = await fetch(@js(route('quote')) + '?' + params, { headers: { Accept: 'application/json' } });
+            if (! response.ok) return;
+            this.quote = await response.json();
+            if (! this.totalTouched) this.total = this.quote.subtotal_raw || null;
+        },
      }"
      x-init="refresh(); $watch('unitId', () => refresh()); $watch('checkIn', () => refresh()); $watch('checkOut', () => refresh())">
 
@@ -142,9 +149,23 @@
             <div class="card-body">
                 <h3 class="card-title text-base">Montants</h3>
 
-                <p class="text-sm text-base-content/70" x-show="suggested > 0">
-                    Tarif calculé : <span class="font-semibold" x-text="new Intl.NumberFormat('fr-FR').format(suggested) + ' FCFA'"></span>
-                </p>
+                <div class="rounded-box bg-base-200 p-3 text-sm space-y-1" x-show="quote" x-cloak aria-live="polite">
+                    <div class="text-xs uppercase tracking-wider text-base-content/60">Tarif calculé</div>
+                    <template x-for="line in quote?.lines ?? []">
+                        <div class="flex justify-between gap-2">
+                            <span><span x-text="line.nights"></span> × <span x-text="line.label"></span></span>
+                            <span class="whitespace-nowrap" x-text="line.amount ?? '—'"></span>
+                        </div>
+                    </template>
+                    <div class="flex justify-between gap-2 text-success" x-show="quote?.discount">
+                        <span x-text="quote?.discount_label"></span><span class="whitespace-nowrap" x-text="'− ' + quote?.discount"></span>
+                    </div>
+                    <div class="flex justify-between font-semibold border-t border-base-300 pt-1">
+                        <span>Total</span><span x-text="quote?.total ?? 'Tarif manquant'"></span>
+                    </div>
+                    <p class="text-xs text-warning" x-show="quote && ! quote.meets_min_nights" x-text="'Séjour minimum : ' + quote?.min_nights + ' nuit(s) pour ces dates.'"></p>
+                    <p class="text-xs text-error" x-show="quote && ! quote.available">Dates déjà réservées ou bloquées pour cet hébergement.</p>
+                </div>
 
                 @if($isManager)
                     <fieldset class="fieldset">

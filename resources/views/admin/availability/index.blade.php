@@ -37,7 +37,7 @@
     </x-slot>
 
     <div class="flex flex-wrap gap-4 text-xs mb-4">
-        <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-success/10 border border-base-300"></span> Libre</span>
+        <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-success/10 border border-base-300"></span> Libre (prix de la nuit en milliers de FCFA)</span>
         <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-primary"></span> Réservé (confirmé)</span>
         <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-warning/30 border border-base-300"></span> Demande en attente</span>
         <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded cell-blocked border border-base-300"></span> Bloqué</span>
@@ -75,6 +75,8 @@
                                          @if($cell['label']) title="{{ $cell['label'] }}" @endif>
                                         @if($cell['starts'])
                                             <span class="text-[10px] font-medium truncate">{{ $cell['label'] }}</span>
+                                        @elseif($cell['state'] === 'free' && $cell['price'])
+                                            <span class="text-[10px] text-base-content/60 w-full text-center" title="{{ number_format($cell['price'], 0, ',', ' ') }} FCFA">{{ $cell['price'] >= 1000 ? round($cell['price'] / 1000, 1).'k' : (int) $cell['price'] }}</span>
                                         @endif
                                     </div>
                                 </td>

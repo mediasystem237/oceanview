@@ -49,6 +49,7 @@ class BookingRequest extends Model
         'total_amount',
         'discount_amount',
         'deposit_amount',
+        'price_breakdown',
         'cancellation_reason',
         'cancelled_by',
         'confirmed_at',
@@ -65,6 +66,7 @@ class BookingRequest extends Model
         'total_amount' => 'decimal:2',
         'discount_amount' => 'decimal:2',
         'deposit_amount' => 'decimal:2',
+        'price_breakdown' => 'array',
         'confirmed_at' => 'datetime',
         'checked_in_at' => 'datetime',
         'checked_out_at' => 'datetime',
@@ -190,17 +192,6 @@ class BookingRequest extends Model
             $paid > $due => 'overpaid',
             default => 'paid',
         };
-    }
-
-    public static function suggestedTotal(Unit $unit, string $checkIn, string $checkOut): ?float
-    {
-        if ($unit->price_per_night === null) {
-            return null;
-        }
-
-        $nights = (int) \Illuminate\Support\Carbon::parse($checkIn)->diffInDays(\Illuminate\Support\Carbon::parse($checkOut));
-
-        return (float) $unit->price_per_night * max(1, $nights);
     }
 
     public static function suggestedDeposit(?float $total): ?float

@@ -34,7 +34,7 @@ class BookingStatusMail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'emails.booking-requests.status-updated',
+            markdown: 'emails.booking-requests.status-updated',
         );
     }
 }

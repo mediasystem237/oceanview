@@ -25,6 +25,8 @@ class UnitRequest extends FormRequest
             'description_en' => ['nullable', 'string'],
             'capacity' => ['required', 'integer', 'min:1', 'max:20'],
             'price_per_night' => ['nullable', 'numeric', 'min:0'],
+            'weekend_price' => ['nullable', 'numeric', 'min:0'],
+            'min_nights' => ['nullable', 'integer', 'min:1', 'max:60'],
             'is_active' => ['boolean'],
             'photos' => ['nullable', 'array'],
             'photos.*' => ['image', 'max:5120'],

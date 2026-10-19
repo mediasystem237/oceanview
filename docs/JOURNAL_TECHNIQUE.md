@@ -95,3 +95,13 @@
 **Correctif** : `composer require vendor/pkg` sans contrainte (Composer écrit lui-même `^x.y`), ou contrainte entre guillemets.
 
 **Leçon réutilisable** : sous Windows, ne jamais donner de contrainte `^` non quotée dans une commande Composer.
+
+## 2026-10-19 — Tous les emails plantaient à l'envoi (masqué par `Mail::fake`)
+
+**Symptôme** : découvert en testant une vraie demande de réservation sans `Mail::fake()` : erreur 500 `No hint path defined for [mail]`. En production, chaque demande de réservation, confirmation, invitation et message de contact aurait échoué dès le SMTP configuré.
+
+**Cause racine** : les gabarits utilisent les composants `<x-mail::message>`, `<x-mail::panel>`, `<x-mail::button>`, qui n'existent que dans un rendu **markdown**. Les Mailables déclaraient `new Content(view: ...)` au lieu de `markdown: ...`. Tous les tests utilisaient `Mail::fake()`, qui n'effectue jamais le rendu des gabarits.
+
+**Correctif** : `Content(markdown: 'emails....')` sur les 4 Mailables + `EmailRenderingTest` qui appelle `->render()` sur chaque email et envoie une vraie demande avec le mailer `array`.
+
+**Leçon réutilisable** : `Mail::fake()` vérifie qu'un email est *envoyé*, pas qu'il est *affichable*. Toujours avoir au moins un test qui fait `->render()` de chaque Mailable.

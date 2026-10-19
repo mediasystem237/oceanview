@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AvailabilityController;
 use App\Http\Controllers\Admin\BlockedDateController;
 use App\Http\Controllers\Admin\BookingNoteController;
 use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\RateController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\BookingRequestController as AdminBookingRequestController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\QuoteController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\UnitController;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +33,8 @@ Route::get('/robots.txt', function () {
 })->name('robots');
 
 Route::get('/mentions-legales', fn () => view('legal.show'))->name('legal');
+
+Route::get('/devis', QuoteController::class)->middleware('throttle:60,1')->name('quote');
 
 Route::get('/hebergements', [UnitController::class, 'index'])->name('units.index');
 Route::get('/hebergements/{unit}', [UnitController::class, 'show'])->name('units.show');
@@ -106,6 +110,14 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::post('/utilisateurs/{user}/reactiver', [AdminUserController::class, 'reactivate'])->name('users.reactivate');
 
         Route::delete('/reservations/{bookingRequest}/paiements/{payment}', [PaymentController::class, 'destroy'])->name('payments.destroy');
+
+        Route::get('/tarifs', [RateController::class, 'index'])->name('rates.index');
+        Route::get('/tarifs/periodes/nouvelle', [RateController::class, 'create'])->name('rates.create');
+        Route::post('/tarifs/periodes', [RateController::class, 'store'])->name('rates.store');
+        Route::get('/tarifs/periodes/{ratePeriod}/modifier', [RateController::class, 'edit'])->name('rates.edit');
+        Route::put('/tarifs/periodes/{ratePeriod}', [RateController::class, 'update'])->name('rates.update');
+        Route::delete('/tarifs/periodes/{ratePeriod}', [RateController::class, 'destroy'])->name('rates.destroy');
+        Route::put('/tarifs/longs-sejours', [RateController::class, 'updateLongStay'])->name('rates.long-stay');
 
         Route::get('/parametres', [SettingController::class, 'edit'])->name('settings.edit');
         Route::put('/parametres', [SettingController::class, 'update'])->name('settings.update');

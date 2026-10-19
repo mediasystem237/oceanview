@@ -32,8 +32,8 @@ class ReportsTest extends TestCase
 
     public function test_occupancy_counts_sold_nights_inside_the_period_and_prorates_revenue(): void
     {
-        $unit = Unit::factory()->create(['price_per_night' => 20000]);
-        Unit::factory()->create();
+        $unit = Unit::factory()->create(['type' => 'appartement', 'price_per_night' => 20000]);
+        Unit::factory()->create(['type' => 'appartement']);
 
         // 4 nights, 2 of them inside the window (9 and 10 June).
         BookingRequest::factory()->create([
