@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\RateController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\BookingRequestController as AdminBookingRequestController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\GuestController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UnitController as AdminUnitController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
@@ -99,6 +100,10 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/rapports/{report}/export/{format}', [ReportController::class, 'export'])->name('reports.export');
 
     Route::get('/disponibilites', [AvailabilityController::class, 'index'])->name('availability');
+
+    Route::get('/clients', [GuestController::class, 'index'])->name('guests.index');
+    Route::get('/clients/{guest}', [GuestController::class, 'show'])->name('guests.show');
+    Route::patch('/clients/{guest}', [GuestController::class, 'update'])->name('guests.update');
 
     Route::get('/hebergements', [AdminUnitController::class, 'index'])->name('units.index');
 

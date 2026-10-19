@@ -32,6 +32,7 @@
                     <h2 class="font-semibold text-2xl text-base-content">{{ $booking->name }}</h2>
                     <x-booking-status-badge :status="$booking->status" />
                     <x-payment-status-badge :booking="$booking" />
+                    <x-guest-badges :guest="$booking->guest" />
                 </div>
                 <p class="text-sm text-base-content/60 mt-1">
                     <span class="font-mono">{{ $booking->reference }}</span> · {{ $booking->sourceLabel() }} · créée {{ $booking->created_at->locale('fr')->diffForHumans() }}
@@ -85,6 +86,18 @@
         </div>
     @endif
 
+    @if($booking->guest?->isAtRisk() && $booking->isActive())
+        <div role="alert" class="alert {{ $booking->guest->isBlacklisted() ? 'alert-error' : 'alert-warning' }} mb-6">
+            <span>
+                <strong>Client signalé.</strong>
+                @if($booking->guest->flag) {{ $booking->guest->flagLabel() }}{{ $booking->guest->flag_reason ? ' : '.$booking->guest->flag_reason : '' }}. @endif
+                @if($booking->guest->noShowCount() > 0) {{ $booking->guest->noShowCount() }} no-show(s) par le passé. @endif
+                Envisagez un acompte avant de confirmer.
+            </span>
+            <a href="{{ route('admin.guests.show', $booking->guest) }}" class="btn btn-sm">Voir la fiche</a>
+        </div>
+    @endif
+
     <div class="grid xl:grid-cols-3 gap-6">
         <div class="xl:col-span-2 space-y-6">
             <div class="grid md:grid-cols-2 gap-6">
@@ -124,7 +137,14 @@
 
                 <div class="card bg-base-100 border border-base-300">
                     <div class="card-body">
-                        <h3 class="card-title text-base">Client</h3>
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="card-title text-base">Client</h3>
+                            @if($booking->guest)
+                                <a href="{{ route('admin.guests.show', $booking->guest) }}" class="link link-hover text-sm">
+                                    Fiche client · {{ $booking->guest->bookingRequests->count() }} réservation(s)
+                                </a>
+                            @endif
+                        </div>
                         <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
                             <dt class="text-base-content/60">Nom</dt>
                             <dd>{{ $booking->name }}</dd>

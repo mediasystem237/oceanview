@@ -169,3 +169,9 @@ Toute photo (hébergement, image d'accueil) passe par `App\Services\ImageOptimiz
 **Correctif** : `class="label whitespace-normal"` pour toute aide de plus de quelques mots ; page restructurée en sections pleine largeur (sommaire collant, titre et explication à gauche, champs à droite, barre d'enregistrement collante).
 
 **Leçon réutilisable** : `.label` = libellé court. Pour une phrase d'aide : `label whitespace-normal`, ou un simple `<p class="text-xs text-base-content/60">`.
+
+## 2026-10-20 — Bonne pratique : fichier clients rattaché automatiquement
+
+Chaque réservation est rattachée à une fiche `guests` dans l'événement `saving` de `BookingRequest` : recherche par téléphone normalisé (`GuestIdentity::phone` : chiffres seuls, `00` retiré, `237` ajouté aux numéros camerounais à 9 chiffres), sinon par email en minuscules ; les dernières coordonnées connues l'emportent, un champ vide n'efface jamais une valeur existante. Les statistiques (séjours, nuits, montant réglé, no-shows) sont calculées depuis les réservations, jamais stockées. La migration rattrape les réservations existantes (plus anciennes d'abord).
+
+**Leçon réutilisable** : pour dédoublonner des clients saisis par des humains, normaliser avant de comparer (le même numéro arrive sous 4 formes) et faire le rattachement à un seul endroit (événement du modèle), pas dans chaque contrôleur.

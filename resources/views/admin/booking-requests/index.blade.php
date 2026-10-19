@@ -123,7 +123,7 @@
                                 <div class="text-xs text-base-content/60">{{ $booking->sourceLabel() }} · {{ $booking->created_at->diffForHumans() }}</div>
                             </td>
                             <td>
-                                <div class="font-medium">{{ $booking->name }}</div>
+                                <div class="font-medium">{{ $booking->name }} <x-guest-badges :guest="$booking->guest" /></div>
                                 <div class="text-xs text-base-content/60">{{ $booking->phone }}</div>
                             </td>
                             <td>{{ $booking->unit->name }}</td>

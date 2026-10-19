@@ -25,7 +25,7 @@ class BookingRequestController extends Controller
             'payment' => ['nullable', Rule::in(['unpaid', 'partial', 'paid'])],
         ]);
 
-        $bookingRequests = BookingRequest::with(['unit', 'payments'])
+        $bookingRequests = BookingRequest::with(['unit', 'payments', 'guest.bookingRequests'])
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($filters['source'] ?? null, fn ($q, $source) => $q->where('source', $source))
             ->when($filters['unit'] ?? null, fn ($q, $unit) => $q->where('unit_id', $unit))
@@ -73,6 +73,9 @@ class BookingRequestController extends Controller
                 'unit_id' => $request->query('unit'),
                 'check_in' => $request->query('check_in'),
                 'check_out' => $request->query('check_out'),
+                'name' => $request->query('name'),
+                'phone' => $request->query('phone'),
+                'email' => $request->query('email'),
                 'guests' => 1,
                 'source' => 'phone',
                 'status' => BookingRequest::STATUS_CONFIRMED,
@@ -105,7 +108,7 @@ class BookingRequestController extends Controller
 
     public function show(BookingRequest $bookingRequest)
     {
-        $bookingRequest->load(['unit', 'payments.receiver', 'charges.author', 'notes.author', 'statusChanges.user', 'creator']);
+        $bookingRequest->load(['unit', 'payments.receiver', 'charges.author', 'notes.author', 'statusChanges.user', 'creator', 'guest.bookingRequests']);
 
         return view('admin.booking-requests.show', ['booking' => $bookingRequest]);
     }

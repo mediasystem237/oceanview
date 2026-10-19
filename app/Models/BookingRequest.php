@@ -78,6 +78,13 @@ class BookingRequest extends Model
 
     protected static function booted(): void
     {
+        // Every reservation belongs to a guest file, matched on phone then email.
+        static::saving(function (BookingRequest $booking) {
+            if (! $booking->guest_id || $booking->isDirty(['name', 'phone', 'email', 'guest_nationality', 'guest_id_type', 'guest_id_number'])) {
+                $booking->guest_id = Guest::attach($booking)->id;
+            }
+        });
+
         static::created(function (BookingRequest $booking) {
             if (! $booking->reference) {
                 $booking->forceFill([
@@ -90,6 +97,11 @@ class BookingRequest extends Model
     public function unit(): BelongsTo
     {
         return $this->belongsTo(Unit::class);
+    }
+
+    public function guest(): BelongsTo
+    {
+        return $this->belongsTo(Guest::class);
     }
 
     public function creator(): BelongsTo

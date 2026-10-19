@@ -56,6 +56,13 @@ return [
         'other' => 'Autre',
     ],
 
+    /* Guest file flags, set by the manager. */
+    'guest_flags' => [
+        'vip' => ['label' => 'Client VIP', 'badge' => 'badge-accent'],
+        'watch' => ['label' => 'À surveiller', 'badge' => 'badge-warning'],
+        'blacklist' => ['label' => 'Liste noire', 'badge' => 'badge-error'],
+    ],
+
     /* Extras billed on the stay invoice, on top of the accommodation. */
     'charge_categories' => [
         'restaurant' => 'Restaurant',

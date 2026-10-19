@@ -9,6 +9,7 @@
             ['route' => 'admin.booking-requests.index', 'pattern' => ['admin.booking-requests.index', 'admin.booking-requests.show', 'admin.booking-requests.edit'], 'label' => 'Réservations', 'icon' => 'inbox', 'badge' => $pendingRequestsCount ?? 0],
             ['route' => 'admin.booking-requests.create', 'pattern' => 'admin.booking-requests.create', 'label' => 'Nouvelle réservation', 'icon' => 'plus'],
             ['route' => 'admin.availability', 'pattern' => 'admin.availability', 'label' => 'Disponibilités', 'icon' => 'calendar'],
+            ['route' => 'admin.guests.index', 'pattern' => 'admin.guests.*', 'label' => 'Fichier clients', 'icon' => 'users'],
         ],
         'Rapports' => [
             ['route' => 'admin.reports.index', 'pattern' => 'admin.reports.*', 'label' => $isManager ? 'Rapports & exports' : 'Registre des séjours', 'icon' => 'chart'],
