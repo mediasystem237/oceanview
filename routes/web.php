@@ -39,6 +39,7 @@ Route::get('/devis', QuoteController::class)->middleware('throttle:60,1')->name(
 Route::get('/hebergements', [UnitController::class, 'index'])->name('units.index');
 Route::get('/hebergements/{unit}', [UnitController::class, 'show'])->name('units.show');
 Route::get('/hebergements/{unit}/reserver', [BookingRequestController::class, 'create'])->name('booking-requests.create');
+Route::get('/hebergements/{unit}/disponibilites', [UnitController::class, 'availability'])->middleware('throttle:120,1')->name('units.availability');
 
 Route::middleware('throttle:5,1')->group(function () {
     Route::post('/reservations', [BookingRequestController::class, 'store'])->name('booking-requests.store');

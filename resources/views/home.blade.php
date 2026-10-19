@@ -7,7 +7,7 @@
         />
 
         <div class="absolute inset-0 z-10 flex items-end pointer-events-none">
-            <div class="max-w-7xl mx-auto px-6 pb-14 w-full text-neutral-content pointer-events-auto">
+            <div class="max-w-6xl mx-auto px-6 pb-20 w-full text-neutral-content pointer-events-auto fade-up">
                 <h1 class="text-3xl sm:text-5xl font-bold max-w-2xl">
                     {{ __('Votre résidence hôtelière au cœur de Kribi') }}
                 </h1>
@@ -23,6 +23,10 @@
             </div>
         </div>
     </section>
+
+    <div class="relative z-30 -mt-10 max-w-5xl mx-auto px-4 sm:px-6">
+        <x-search-bar />
+    </div>
 
     <section class="max-w-7xl mx-auto px-6 py-16">
         <div class="grid sm:grid-cols-3 gap-8 text-center">

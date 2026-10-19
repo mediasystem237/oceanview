@@ -57,3 +57,22 @@
 .prose :where(a):not(:where([class~="not-prose"] *)) {
   color: var(--color-primary);
 }
+
+/* Calm entrance for content blocks; disabled for visitors who reduce motion. */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-up {
+  animation: fade-up 0.7s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-up { animation: none; }
+  * { scroll-behavior: auto !important; }
+}
+
+html {
+  scroll-behavior: smooth;
+}

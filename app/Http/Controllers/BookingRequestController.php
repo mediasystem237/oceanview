@@ -6,16 +6,21 @@ use App\Exceptions\ReservationException;
 use App\Http\Requests\StoreBookingRequestRequest;
 use App\Mail\NewBookingRequestMail;
 use App\Models\Unit;
+use App\Services\AvailabilitySearch;
 use App\Services\ReservationService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 
 class BookingRequestController extends Controller
 {
-    public function create(Unit $unit)
+    public function create(Request $request, Unit $unit, AvailabilitySearch $search)
     {
         abort_unless($unit->is_active, 404);
 
-        return view('booking-requests.create', ['unit' => $unit]);
+        return view('booking-requests.create', [
+            'unit' => $unit,
+            'criteria' => $search->criteriaFrom($request),
+        ]);
     }
 
     public function store(StoreBookingRequestRequest $request, ReservationService $reservations)

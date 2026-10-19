@@ -105,3 +105,23 @@
 **Correctif** : `Content(markdown: 'emails....')` sur les 4 Mailables + `EmailRenderingTest` qui appelle `->render()` sur chaque email et envoie une vraie demande avec le mailer `array`.
 
 **Leçon réutilisable** : `Mail::fake()` vérifie qu'un email est *envoyé*, pas qu'il est *affichable*. Toujours avoir au moins un test qui fait `->render()` de chaque Mailable.
+
+## 2026-10-19 — `trans_choice()` renvoyait de l'anglais sur le site français
+
+**Symptôme** : « 2 accommodations available » affiché sur la version française.
+
+**Cause racine** : les clés de traduction sont les phrases françaises et seul `lang/en.json` existe. `__()` renvoie la clé (donc le français) quand la locale n'a pas de traduction, mais `trans_choice()` vérifie d'abord si la clé existe pour la locale courante et, sinon, **bascule sur la locale de secours** (`en`).
+
+**Correctif** : `lang/fr.json` contenant les clés utilisées avec `trans_choice()` (traduites à l'identique).
+
+**Leçon réutilisable** : avec des clés en langue source, toute phrase passée à `trans_choice()` doit aussi exister dans `<locale source>.json`.
+
+## 2026-10-19 — Fichier vidé par un `preg_replace` en échec
+
+**Symptôme** : `units/show.blade.php` réduit à 0 octet après un script de remplacement.
+
+**Cause racine** : regex invalide (échappement cassé par le shell) → `preg_replace_callback()` renvoie `null`, et `file_put_contents($file, null)` écrit un fichier vide.
+
+**Correctif** : fichier restauré ; scripts de transformation écrits dans des fichiers PHP (pas via `php -r` dans le shell) avec mode `--dry-run`.
+
+**Leçon réutilisable** : dans tout script qui réécrit des fichiers, refuser d'écrire si le résultat est `null` ou vide, et passer d'abord en `--dry-run`.
