@@ -106,6 +106,7 @@
                                 <li><a href="{{ route('gallery') }}" class="link link-hover">{{ __('Galerie') }}</a></li>
                                 <li><a href="{{ route('about') }}" class="link link-hover">{{ __('À propos') }}</a></li>
                                 <li><a href="{{ route('contact.create') }}" class="link link-hover">Contact</a></li>
+                                <li><a href="{{ route('guest.lookup') }}" class="link link-hover">{{ __('Gérer ma réservation') }}</a></li>
                             </ul>
                         </div>
 

@@ -9,23 +9,24 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
+/** Confirmation, refusal or cancellation sent to the guest, in the language they booked in. */
 class BookingStatusMail extends Mailable
 {
     use Queueable, SerializesModels;
 
     public function __construct(public BookingRequest $bookingRequest)
     {
+        $this->locale($bookingRequest->locale ?: 'fr');
     }
 
     public function envelope(): Envelope
     {
-        $hotel = config('hotel.name');
-        $reference = $this->bookingRequest->reference;
+        $replace = ['hotel' => config('hotel.name'), 'reference' => $this->bookingRequest->reference];
 
         $subject = match ($this->bookingRequest->status) {
-            BookingRequest::STATUS_CONFIRMED => "Réservation confirmée — {$hotel} ({$reference})",
-            BookingRequest::STATUS_CANCELLED => "Réservation annulée — {$hotel} ({$reference})",
-            default => "Votre demande de réservation — {$hotel}",
+            BookingRequest::STATUS_CONFIRMED => __('Réservation confirmée — :hotel (:reference)', $replace),
+            BookingRequest::STATUS_CANCELLED => __('Réservation annulée — :hotel (:reference)', $replace),
+            default => __('Votre demande de réservation — :hotel', $replace),
         };
 
         return new Envelope(subject: $subject);
@@ -33,8 +34,6 @@ class BookingStatusMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(
-            markdown: 'emails.booking-requests.status-updated',
-        );
+        return new Content(markdown: 'emails.booking-requests.status-updated');
     }
 }

@@ -63,6 +63,13 @@
                 </fieldset>
 
                 <fieldset class="fieldset">
+                    <x-input-label value="Instructions de paiement" />
+                    <x-rich-text-editor name="payment_instructions" :value="old('payment_instructions', $settings->payment_instructions)" placeholder="Ex. : acompte par MTN MoMo au 6XX XX XX XX (nom du titulaire) ou Orange Money au 6XX XX XX XX ; indiquez votre référence de réservation en motif." />
+                    <p class="label whitespace-normal">Montrées au client dans l'email de confirmation et sur sa page « Gérer ma réservation ».</p>
+                    <x-input-error :messages="$errors->get('payment_instructions')" />
+                </fieldset>
+
+                <fieldset class="fieldset">
                     <x-input-label value="Règlement intérieur" />
                     <x-rich-text-editor name="house_rules" :value="old('house_rules', $settings->house_rules)" placeholder="Ex. : arrivée à partir de 14 h, départ avant 12 h, pièce d'identité exigée à l'arrivée…" />
                     <x-input-error :messages="$errors->get('house_rules')" />

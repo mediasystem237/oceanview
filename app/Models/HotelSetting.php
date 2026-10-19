@@ -20,6 +20,7 @@ class HotelSetting extends Model
         'hero_images',
         'cancellation_policy',
         'house_rules',
+        'payment_instructions',
         'deposit_percentage',
         'long_stay_nights',
         'long_stay_discount',

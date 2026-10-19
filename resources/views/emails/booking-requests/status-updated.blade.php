@@ -1,56 +1,67 @@
 @php
-    $status = $bookingRequest->status;
-    $due = $bookingRequest->amountDue();
+    $booking = $bookingRequest;
+    $status = $booking->status;
+    $locale = $booking->locale ?: 'fr';
+    $due = $booking->amountDue();
     $money = fn ($value) => number_format((float) $value, 0, ',', ' ').' FCFA';
+    $plain = fn (?string $html) => trim(preg_replace("/\n{3,}/", "\n\n", strip_tags(str_replace(['</p>', '<br>', '<br/>', '</li>'], ["\n\n", "\n", "\n", "\n"], (string) $html))));
 @endphp
 <x-mail::message>
 @if($status === \App\Models\BookingRequest::STATUS_CONFIRMED)
-# Votre réservation est confirmée
+# {{ __('Votre réservation est confirmée') }}
 
-Bonjour {{ $bookingRequest->name }},
+{{ __('Bonjour :name,', ['name' => $booking->name]) }}
 
-Bonne nouvelle, votre réservation à {{ config('hotel.name') }} est confirmée.
+{{ __('Bonne nouvelle : votre réservation à :hotel est confirmée.', ['hotel' => config('hotel.name')]) }}
 @elseif($status === \App\Models\BookingRequest::STATUS_CANCELLED)
-# Votre réservation est annulée
+# {{ __('Votre réservation est annulée') }}
 
-Bonjour {{ $bookingRequest->name }},
+{{ __('Bonjour :name,', ['name' => $booking->name]) }}
 
-Nous vous confirmons l'annulation de votre réservation.
-@if($bookingRequest->cancellation_reason)
-
-Motif : {{ $bookingRequest->cancellation_reason }}
-@endif
+{{ __('Nous vous confirmons l\'annulation de votre réservation.') }}
 @else
-# Votre demande de réservation
+# {{ __('Votre demande de réservation') }}
 
-Bonjour {{ $bookingRequest->name }},
+{{ __('Bonjour :name,', ['name' => $booking->name]) }}
 
-Nous sommes désolés, nous ne pouvons pas donner suite à votre demande pour ces dates.
+{{ __('Nous sommes désolés, nous ne pouvons pas donner suite à votre demande pour ces dates.') }}
 @endif
 
 <x-mail::panel>
-**Référence :** {{ $bookingRequest->reference }}<br>
-**Hébergement :** {{ $bookingRequest->unit->getTranslation('name', 'fr') }}<br>
-**Dates :** du {{ $bookingRequest->check_in->format('d/m/Y') }} au {{ $bookingRequest->check_out->format('d/m/Y') }} ({{ $bookingRequest->nights() }} nuit(s))<br>
-**Personnes :** {{ $bookingRequest->guests }}
+**{{ __('Référence') }} :** {{ $booking->reference }}<br>
+**{{ __('Hébergement') }} :** {{ $booking->unit->getTranslation('name', $locale) }}<br>
+**{{ __('Dates') }} :** {{ $booking->check_in->locale($locale)->translatedFormat('j M Y') }} → {{ $booking->check_out->locale($locale)->translatedFormat('j M Y') }} ({{ __(':count nuit(s)', ['count' => $booking->nights()]) }})<br>
+**{{ __('Voyageurs') }} :** {{ $booking->guests }}
 @if($status === \App\Models\BookingRequest::STATUS_CONFIRMED && $due !== null)
-<br>**Montant du séjour :** {{ $money($due) }}
-@if($bookingRequest->deposit_amount > 0)
-<br>**Acompte demandé :** {{ $money($bookingRequest->deposit_amount) }}
+<br>**{{ __('Montant du séjour') }} :** {{ $money($due) }}
+@if($booking->deposit_amount > 0)
+<br>**{{ __('Acompte demandé') }} :** {{ $money($booking->deposit_amount) }}
 @endif
 @endif
 </x-mail::panel>
 
 @if($status === \App\Models\BookingRequest::STATUS_CONFIRMED)
-@if(config('hotel.cancellation_policy'))
-**Conditions d'annulation**
+@if(config('hotel.payment_instructions'))
+**{{ __('Comment régler l\'acompte') }}**
 
-{{ trim(preg_replace('/\s+/', ' ', strip_tags(str_replace(['</p>', '<br>', '</li>'], ["\n", "\n", "\n"], config('hotel.cancellation_policy'))))) }}
+{{ $plain(config('hotel.payment_instructions')) }}
 
 @endif
-Pour toute question avant votre arrivée, contactez-nous sur WhatsApp au {{ config('hotel.phone_display') }}.
+@if(config('hotel.cancellation_policy'))
+**{{ __('Conditions d\'annulation') }}**
+
+{{ $plain(config('hotel.cancellation_policy')) }}
+
+@endif
+<x-mail::button :url="$booking->guestUrl()">
+{{ __('Voir ma réservation') }}
+</x-mail::button>
+
+{{ __('Pour toute question avant votre arrivée, écrivez-nous sur WhatsApp au :phone.', ['phone' => config('hotel.phone_display')]) }}
+@elseif($status === \App\Models\BookingRequest::STATUS_CANCELLED)
+{{ __('Si un remboursement est prévu par nos conditions, nous vous contacterons pour l\'organiser.') }}
 @else
-N'hésitez pas à nous contacter sur WhatsApp pour d'autres dates disponibles.
+{{ __('N\'hésitez pas à nous contacter sur WhatsApp pour d\'autres dates disponibles.') }}
 @endif
 
 {{ config('hotel.name') }}

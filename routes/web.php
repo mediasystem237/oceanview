@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\UnitController as AdminUnitController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\BookingRequestController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\GuestBookingController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\ProfileController;
@@ -35,6 +36,13 @@ Route::get('/robots.txt', function () {
 Route::get('/mentions-legales', fn () => view('legal.show'))->name('legal');
 
 Route::get('/devis', QuoteController::class)->middleware('throttle:60,1')->name('quote');
+
+Route::get('/ma-reservation', [GuestBookingController::class, 'lookupForm'])->name('guest.lookup');
+Route::post('/ma-reservation', [GuestBookingController::class, 'lookup'])->middleware('throttle:10,1')->name('guest.lookup.submit');
+Route::middleware('signed')->group(function () {
+    Route::get('/ma-reservation/{reference}', [GuestBookingController::class, 'show'])->name('guest.booking.show');
+    Route::post('/ma-reservation/{reference}/annuler', [GuestBookingController::class, 'cancel'])->middleware('throttle:5,1')->name('guest.booking.cancel');
+});
 
 Route::get('/hebergements', [UnitController::class, 'index'])->name('units.index');
 Route::get('/hebergements/{unit}', [UnitController::class, 'show'])->name('units.show');

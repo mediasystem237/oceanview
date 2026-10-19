@@ -13,6 +13,9 @@
             {{ __('Nous revenons vers vous rapidement par email pour confirmer la disponibilité. Pour une réponse plus rapide, vous pouvez aussi nous écrire directement sur WhatsApp.') }}
         </p>
         <div class="flex items-center justify-center gap-3 flex-wrap">
+            @if(session('bookingUrl'))
+                <a href="{{ session('bookingUrl') }}" class="btn btn-primary">{{ __('Suivre ma réservation') }}</a>
+            @endif
             <a href="https://wa.me/{{ config('hotel.whatsapp') }}" target="_blank" rel="noopener" class="btn btn-accent">{{ __('Nous écrire sur WhatsApp') }}</a>
             <a href="{{ route('home') }}" class="btn btn-outline">{{ __("Retour à l'accueil") }}</a>
         </div>

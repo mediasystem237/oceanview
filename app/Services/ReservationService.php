@@ -160,7 +160,12 @@ class ReservationService
         });
 
         if (in_array($to, self::NOTIFIED_STATUSES, true) && filled($booking->email)) {
-            Mail::to($booking->email)->send(new BookingStatusMail($booking->fresh('unit')));
+            try {
+                Mail::to($booking->email)->send(new BookingStatusMail($booking->fresh('unit')));
+            } catch (\Throwable $e) {
+                // The status change is saved; a mail failure must not undo it.
+                \Illuminate\Support\Facades\Log::error('Status email failed', ['booking' => $booking->reference, 'error' => $e->getMessage()]);
+            }
         }
 
         return $booking;

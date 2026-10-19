@@ -125,3 +125,13 @@
 **Correctif** : fichier restauré ; scripts de transformation écrits dans des fichiers PHP (pas via `php -r` dans le shell) avec mode `--dry-run`.
 
 **Leçon réutilisable** : dans tout script qui réécrit des fichiers, refuser d'écrire si le résultat est `null` ou vide, et passer d'abord en `--dry-run`.
+
+## 2026-10-19 — Bonne pratique : un email ne doit jamais faire perdre une réservation
+
+**Contexte** : la demande de réservation déclenche deux emails (gérant + accusé de réception client). Avec un SMTP mal configuré en production, `Mail::send()` lève une exception *après* l'enregistrement : le client voit une page d'erreur, recommence, et crée des doublons.
+
+**Pratique retenue** : l'enregistrement d'abord, puis chaque email dans un `try/catch` qui journalise (`Log::error`) sans interrompre la redirection (`BookingRequestController::sendQuietly()`, et idem pour l'email de statut dans `ReservationService::transition()`). Test dédié : mailer SMTP injoignable → la réservation est bien en base.
+
+**Accès client sans compte** : la page « Gérer ma réservation » est protégée par une URL signée (`URL::signedRoute`), retrouvable via référence + email (comparaison insensible à la casse, `throttle`). Pas de mot de passe à gérer, pas d'ID devinable.
+
+**Leçon réutilisable** : tout effet de bord externe (email, SMS, webhook) déclenché après une écriture métier doit être non bloquant — ou mis en file d'attente.

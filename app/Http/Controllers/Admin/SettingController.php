@@ -39,10 +39,11 @@ class SettingController extends Controller
             'remove_hero_images.*' => ['string', Rule::in($currentHeroImages)],
             'cancellation_policy' => ['nullable', 'string', 'max:20000'],
             'house_rules' => ['nullable', 'string', 'max:20000'],
+            'payment_instructions' => ['nullable', 'string', 'max:20000'],
             'deposit_percentage' => ['nullable', 'integer', 'min:0', 'max:100'],
         ]);
 
-        foreach (['cancellation_policy', 'house_rules'] as $field) {
+        foreach (['cancellation_policy', 'house_rules', 'payment_instructions'] as $field) {
             $clean = filled($validated[$field] ?? null) ? Purifier::clean($validated[$field], 'rich_text') : null;
             $validated[$field] = filled(strip_tags((string) $clean)) ? $clean : null;
         }

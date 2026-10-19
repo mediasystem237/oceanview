@@ -46,6 +46,7 @@ class BookingRequest extends Model
         'message',
         'status',
         'source',
+        'locale',
         'total_amount',
         'discount_amount',
         'deposit_amount',
@@ -119,6 +120,18 @@ class BookingRequest extends Model
     public function scopeOverlapping(Builder $query, string $from, string $to): Builder
     {
         return $query->where('check_in', '<', $to)->where('check_out', '>', $from);
+    }
+
+    /** Signed link letting the guest view and manage this reservation without an account. */
+    public function guestUrl(): string
+    {
+        return \Illuminate\Support\Facades\URL::signedRoute('guest.booking.show', ['reference' => $this->reference]);
+    }
+
+    public function guestCanCancel(): bool
+    {
+        return in_array($this->status, [self::STATUS_PENDING, self::STATUS_CONFIRMED], true)
+            && $this->check_in->isAfter(today());
     }
 
     public function nights(): int

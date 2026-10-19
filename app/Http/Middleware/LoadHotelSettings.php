@@ -34,6 +34,7 @@ class LoadHotelSettings
                     'hotel.hero_images' => $settings->hero_images ?? [],
                     'hotel.cancellation_policy' => $settings->cancellation_policy,
                     'hotel.house_rules' => $settings->house_rules,
+                    'hotel.payment_instructions' => $settings->payment_instructions,
                     'hotel.deposit_percentage' => $settings->deposit_percentage,
                     'mail.admin_address' => $settings->admin_notification_email ?: config('mail.admin_address'),
                 ]);
