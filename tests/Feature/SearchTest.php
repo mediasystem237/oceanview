@@ -96,7 +96,7 @@ class SearchTest extends TestCase
 
     public function test_results_link_to_the_unit_with_the_search_kept(): void
     {
-        $unit = Unit::factory()->create(['min_nights' => 1]);
+        $unit = Unit::factory()->create(['min_nights' => 1, 'capacity' => 2]);
         $dates = $this->dates(10, 12);
 
         $this->get(route('units.index', $dates + ['personnes' => 2]))

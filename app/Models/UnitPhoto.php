@@ -10,6 +10,7 @@ class UnitPhoto extends Model
     protected $fillable = [
         'unit_id',
         'path',
+        'thumb_path',
         'sort_order',
     ];
 

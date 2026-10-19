@@ -33,8 +33,9 @@
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
 
-        <script type="application/ld+json">
-            {!! json_encode([
+        {{-- Built in a raw PHP block: in template text Blade compiles the JSON-LD context key as its "context" directive. --}}
+        @php
+            $structuredData = [
                 '@context' => 'https://schema.org',
                 '@type' => 'Hotel',
                 'name' => config('hotel.name'),
@@ -47,8 +48,9 @@
                     'addressLocality' => 'Kribi',
                     'addressCountry' => 'CM',
                 ],
-            ], JSON_UNESCAPED_SLASHES) !!}
-        </script>
+            ];
+        @endphp
+        <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
     </head>
     <body class="font-sans antialiased bg-base-100 text-base-content min-h-screen flex flex-col">
         <div class="drawer">

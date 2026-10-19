@@ -32,7 +32,7 @@
                             <td>
                                 <div class="avatar">
                                     <div class="w-12 h-12 rounded">
-                                        <img src="{{ $unit->photos->first() ? asset('storage/'.$unit->photos->first()->path) : asset('images/gallery/gallery-02.jpg') }}" alt="{{ $unit->name }}">
+                                        <img src="{{ $unit->photos->first() ? asset('storage/'.($unit->photos->first()->thumb_path ?? $unit->photos->first()->path)) : asset('images/gallery/gallery-02.jpg') }}" alt="{{ $unit->name }}">
                                     </div>
                                 </div>
                             </td>

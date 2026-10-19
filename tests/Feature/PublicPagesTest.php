@@ -17,6 +17,17 @@ class PublicPagesTest extends TestCase
         $this->get('/')->assertOk();
     }
 
+    public function test_structured_data_is_valid_json_ld(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+
+        preg_match('#<script type="application/ld\+json">(.*?)</script>#s', $html, $match);
+        $data = json_decode($match[1] ?? '', true);
+
+        $this->assertSame('https://schema.org', $data['@context'] ?? null);
+        $this->assertSame('Hotel', $data['@type']);
+    }
+
     public function test_units_index_renders(): void
     {
         Unit::factory()->count(3)->create();

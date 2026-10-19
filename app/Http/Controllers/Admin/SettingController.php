@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\HotelSetting;
+use App\Services\ImageOptimizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -16,7 +17,7 @@ class SettingController extends Controller
         return view('admin.settings.edit', ['settings' => HotelSetting::current()]);
     }
 
-    public function update(Request $request)
+    public function update(Request $request, ImageOptimizer $images)
     {
         $settings = HotelSetting::current();
         $currentHeroImages = $settings->hero_images ?? [];
@@ -34,7 +35,7 @@ class SettingController extends Controller
             'services' => ['nullable', 'array'],
             'services.*' => ['string', Rule::in(array_keys(config('amenities.services')))],
             'new_hero_images' => ['nullable', 'array', 'max:10'],
-            'new_hero_images.*' => ['image', 'max:5120'],
+            'new_hero_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
             'remove_hero_images' => ['nullable', 'array'],
             'remove_hero_images.*' => ['string', Rule::in($currentHeroImages)],
             'cancellation_policy' => ['nullable', 'string', 'max:20000'],
@@ -56,7 +57,7 @@ class SettingController extends Controller
 
         $heroImages = array_values(array_diff($currentHeroImages, $toRemove));
         foreach ($request->file('new_hero_images', []) as $file) {
-            $heroImages[] = $file->store('hero', 'public');
+            $heroImages[] = $images->store($file, 'hero', withThumb: false)['path'];
         }
 
         unset($validated['new_hero_images'], $validated['remove_hero_images']);

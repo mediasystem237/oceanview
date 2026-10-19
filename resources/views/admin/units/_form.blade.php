@@ -82,7 +82,7 @@
                     <div class="grid grid-cols-3 sm:grid-cols-4 gap-3">
                         @foreach($unit->photos as $photo)
                             <label class="relative cursor-pointer group">
-                                <img src="{{ asset('storage/'.$photo->path) }}" class="w-full aspect-square object-cover rounded-box">
+                                <img src="{{ asset('storage/'.($photo->thumb_path ?? $photo->path)) }}" class="w-full aspect-square object-cover rounded-box">
                                 <input type="checkbox" name="remove_photos[]" value="{{ $photo->id }}" class="checkbox checkbox-error checkbox-sm absolute top-2 right-2 bg-base-100">
                                 <span class="absolute inset-0 rounded-box bg-error/0 group-has-checked:bg-error/40 pointer-events-none transition-colors"></span>
                             </label>

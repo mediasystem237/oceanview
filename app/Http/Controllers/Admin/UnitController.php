@@ -6,11 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UnitRequest;
 use App\Models\Unit;
 use App\Models\UnitPhoto;
-use Illuminate\Support\Facades\Storage;
+use App\Services\ImageOptimizer;
 use Mews\Purifier\Facades\Purifier;
 
 class UnitController extends Controller
 {
+    public function __construct(private ImageOptimizer $images)
+    {
+    }
+
     public function index()
     {
         return view('admin.units.index', [
@@ -57,7 +61,7 @@ class UnitController extends Controller
             $photos = $unit->photos()->whereKey($request->input('remove_photos'))->get();
 
             foreach ($photos as $photo) {
-                Storage::disk('public')->delete($photo->path);
+                $this->images->delete($photo->path, $photo->thumb_path);
                 $photo->delete();
             }
         }
@@ -74,7 +78,7 @@ class UnitController extends Controller
         }
 
         foreach ($unit->photos as $photo) {
-            Storage::disk('public')->delete($photo->path);
+            $this->images->delete($photo->path, $photo->thumb_path);
         }
 
         $unit->delete();
@@ -109,11 +113,12 @@ class UnitController extends Controller
         $nextOrder = $unit->photos()->max('sort_order') + 1;
 
         foreach ($request->file('photos') as $file) {
-            $path = $file->store('units', 'public');
+            $stored = $this->images->store($file, 'units');
 
             UnitPhoto::create([
                 'unit_id' => $unit->id,
-                'path' => $path,
+                'path' => $stored['path'],
+                'thumb_path' => $stored['thumb_path'],
                 'sort_order' => $nextOrder++,
             ]);
         }

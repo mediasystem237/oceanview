@@ -29,7 +29,7 @@ class UnitRequest extends FormRequest
             'min_nights' => ['nullable', 'integer', 'min:1', 'max:60'],
             'is_active' => ['boolean'],
             'photos' => ['nullable', 'array'],
-            'photos.*' => ['image', 'max:5120'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
             'remove_photos' => ['nullable', 'array'],
             'remove_photos.*' => ['integer', 'exists:unit_photos,id'],
         ];

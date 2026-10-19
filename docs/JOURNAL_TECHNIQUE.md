@@ -135,3 +135,17 @@
 **Accès client sans compte** : la page « Gérer ma réservation » est protégée par une URL signée (`URL::signedRoute`), retrouvable via référence + email (comparaison insensible à la casse, `throttle`). Pas de mot de passe à gérer, pas d'ID devinable.
 
 **Leçon réutilisable** : tout effet de bord externe (email, SMS, webhook) déclenché après une écriture métier doit être non bloquant — ou mis en file d'attente.
+
+## 2026-10-19 — JSON-LD cassé : Blade compile `'@context'` comme une directive
+
+**Symptôme** : dans le `<head>`, le bloc `application/ld+json` contenait `{"<?php $__contextArgs = []; ...` au lieu de `{"@context":"https://schema.org"`. Données structurées invalides pour Google, sans aucune erreur visible.
+
+**Cause racine** : Laravel 12+/13 a une directive Blade `@context` (Context facade). Le compilateur de directives parcourt **tout** le texte du gabarit, y compris l'intérieur de `{!! ... !!}` : la chaîne PHP `'@context'` a été remplacée par le code de la directive.
+
+**Correctif** : construire le tableau dans un bloc `@php ... @endphp` (contenu brut, non compilé), puis `{!! json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}`. Test `test_structured_data_is_valid_json_ld` qui décode le JSON-LD de la page.
+
+**Leçon réutilisable** : dans un gabarit Blade, toute chaîne commençant par `@` suivie d'un nom de directive (`@context`, `@json`, `@class`, `@env`...) est un piège — même entre guillemets. Mettre ces littéraux dans un bloc `@php` ou une classe PHP. Attention aussi : un commentaire Blade contenant le mot `@php` ouvre un bloc PHP brut.
+
+## 2026-10-19 — Bonne pratique : photos optimisées à l'upload (GD)
+
+Toute photo (hébergement, image d'accueil) passe par `App\Services\ImageOptimizer` : orientation EXIF corrigée, largeur max 1920 px, JPEG qualité 80 progressif, vignette 640 px pour les cartes/listes (`unit_photos.thumb_path`). Une photo de téléphone de 6 Mo tombe à ~300 Ko. Format illisible par GD (HEIC) : on garde l'original plutôt que de refuser. Photos existantes : `php artisan photos:optimize` (avec `--dry-run`), idempotent (remplacement seulement si gain > 10 %).
