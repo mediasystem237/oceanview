@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\HotelSetting;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Mews\Purifier\Facades\Purifier;
+
+class SettingController extends Controller
+{
+    public function edit()
+    {
+        return view('admin.settings.edit', ['settings' => HotelSetting::current()]);
+    }
+
+    public function update(Request $request)
+    {
+        $settings = HotelSetting::current();
+        $currentHeroImages = $settings->hero_images ?? [];
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'tagline' => ['nullable', 'string', 'max:255'],
+            'whatsapp' => ['nullable', 'string', 'max:20'],
+            'phone_display' => ['nullable', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'admin_notification_email' => ['nullable', 'email', 'max:255'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'instagram_url' => ['nullable', 'url', 'max:255'],
+            'google_maps_embed_url' => ['nullable', 'url', 'max:2000'],
+            'services' => ['nullable', 'array'],
+            'services.*' => ['string', Rule::in(array_keys(config('amenities.services')))],
+            'new_hero_images' => ['nullable', 'array', 'max:10'],
+            'new_hero_images.*' => ['image', 'max:5120'],
+            'remove_hero_images' => ['nullable', 'array'],
+            'remove_hero_images.*' => ['string', Rule::in($currentHeroImages)],
+            'cancellation_policy' => ['nullable', 'string', 'max:20000'],
+            'house_rules' => ['nullable', 'string', 'max:20000'],
+            'deposit_percentage' => ['nullable', 'integer', 'min:0', 'max:100'],
+        ]);
+
+        foreach (['cancellation_policy', 'house_rules'] as $field) {
+            $clean = filled($validated[$field] ?? null) ? Purifier::clean($validated[$field], 'rich_text') : null;
+            $validated[$field] = filled(strip_tags((string) $clean)) ? $clean : null;
+        }
+        $validated['deposit_percentage'] ??= $settings->deposit_percentage ?? 30;
+
+        $toRemove = $validated['remove_hero_images'] ?? [];
+        foreach ($toRemove as $path) {
+            Storage::disk('public')->delete($path);
+        }
+
+        $heroImages = array_values(array_diff($currentHeroImages, $toRemove));
+        foreach ($request->file('new_hero_images', []) as $file) {
+            $heroImages[] = $file->store('hero', 'public');
+        }
+
+        unset($validated['new_hero_images'], $validated['remove_hero_images']);
+        $validated['services'] = array_values(array_unique($validated['services'] ?? []));
+        $validated['hero_images'] = $heroImages;
+
+        $settings->update($validated);
+
+        return back()->with('status', 'Paramètres enregistrés.');
+    }
+}

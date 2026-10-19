@@ -1,0 +1,97 @@
+# Journal technique — Ocean View Kribi
+
+## 2026-10-19 — Breeze scaffoldait Tailwind v3 malgré un projet v4
+
+**Symptôme** : après `composer require laravel/breeze --dev` + `php artisan breeze:install blade`, le projet contenait `tailwind.config.js`, `postcss.config.js` et des directives `@tailwind base/components/utilities` dans `app.css`, alors que `package.json` listait déjà `@tailwindcss/vite@^4` et `tailwindcss@^3.1.0` en même temps (versions incohérentes).
+
+**Cause racine** : le stack Blade de `laravel/breeze` génère encore sa config historique Tailwind v3, indépendamment de la version de Tailwind déjà présente dans le squelette Laravel 13. Rien ne prévient qu'il faut migrer manuellement vers la syntaxe v4 après l'install.
+
+**Correctif** :
+- Suppression de `tailwind.config.js` et `postcss.config.js`.
+- `resources/css/app.css` réécrit en syntaxe v4 : `@import "tailwindcss";` + `@source` + `@plugin "daisyui"` (thème custom `oceanview`) + `@plugin "@tailwindcss/typography"`.
+- Ajout du plugin `@tailwindcss/vite` dans `vite.config.js`.
+- `package.json` : retrait de `tailwindcss@^3`, `autoprefixer`, `@tailwindcss/forms` ; `tailwindcss` repassé en `^4`.
+
+**Leçon réutilisable** : après tout `breeze:install` (ou tout scaffold tiers) sur un projet Tailwind v4, vérifier systématiquement `app.css`, `vite.config.js` et `package.json` avant d'aller plus loin — ne jamais supposer que le scaffold respecte la version déjà en place.
+
+## 2026-10-19 — Tests en échec : `Call to undefined method Model::factory()`
+
+**Symptôme** : tous les tests utilisant `Unit::factory()` / `BookingRequest::factory()` échouaient avec une erreur de méthode indéfinie.
+
+**Cause racine** : les modèles métier (`Unit`, `BookingRequest`, `BlockedDate`) avaient été créés sans le trait `Illuminate\Database\Eloquent\Factories\HasFactory`, indispensable pour exposer `Model::factory()`.
+
+**Correctif** : ajout de `use HasFactory;` sur les trois modèles.
+
+**Leçon réutilisable** : ajouter `HasFactory` par défaut sur tout nouveau modèle Eloquent dès sa création (même sans factory écrite tout de suite), pas seulement a posteriori quand un test le réclame.
+
+## 2026-10-19 — Tests en échec 500 : `ViteManifestNotFoundException`
+
+**Symptôme** : toute page de test passant par un layout (`@vite(...)`) renvoyait un 500 avec `Vite manifest not found at: public/build/manifest.json`.
+
+**Cause racine** : `@vite()` a besoin soit du serveur de dev Vite actif, soit d'un build (`npm run build`) généré. Aucun des deux n'existe dans l'environnement de test par défaut.
+
+**Correctif** : ajout de `$this->withoutVite();` dans `tests/TestCase::setUp()` — désactive la résolution réelle des assets Vite pendant les tests, sans affecter le rendu en développement/production.
+
+**Leçon réutilisable** : configurer `withoutVite()` dans `TestCase` dès l'initialisation d'un projet Blade + Vite, avant même d'écrire les premiers tests de rendu de page — évite une série d'échecs en cascade qui masquent les vraies régressions.
+
+## Bonnes pratiques validées sur ce projet
+
+- Réservation sans paiement en ligne (demande → validation manuelle gérant) : cf. `docs/DESIGN_SITE_RESERVATION.md` pour le détail des décisions.
+- TipTap : instance `Editor` gardée en closure JS (`resources/js/rich-text-editor.js`), jamais dans une propriété Alpine réactive — conforme à la checklist anti-bug du projet.
+- Pagination et composants de formulaire : DaisyUI v5 partout (`pagination.daisyui`, `fieldset`/`fieldset-legend`, pas de classes v4 dépréciées).
+
+## 2026-10-19 — Invitation : champs ignorés silencieusement (`#[Fillable]`)
+
+**Symptôme** : un utilisateur invité n'apparaissait jamais « en attente » ; `invitation_token` restait vide après `User::create([...])`.
+
+**Cause racine** : Laravel 13 déclare les champs autorisés via l'attribut PHP `#[Fillable([...])]` sur `User`. Les clés absentes de cette liste sont ignorées **sans erreur** par `create()` / `update()`.
+
+**Correctif** : ajout de `invited_by`, `invitation_token`, `invitation_expires_at`, `invitation_accepted_at` à `#[Fillable]`.
+
+**Leçon réutilisable** : à chaque nouvelle colonne, mettre à jour `$fillable` / `#[Fillable]` dans le même commit, et tester la valeur réellement persistée (`fresh()`), pas seulement la redirection.
+
+## 2026-10-19 — Paramètres en base : surcharge de config au boot = valeurs figées
+
+**Symptôme** : après modification des paramètres hôtel dans l'admin, la page d'accueil affichait encore l'ancienne valeur dans le même cycle de test.
+
+**Cause racine** : `config([...])` était appliqué dans `AppServiceProvider::boot()`, exécuté une seule fois par instance d'application (un worker long ou un test réutilise la même instance).
+
+**Correctif** : middleware `LoadHotelSettings` (groupe `web`) qui recharge la ligne `hotel_settings` à chaque requête.
+
+**Leçon réutilisable** : toute donnée modifiable à chaud ne doit pas être injectée au boot ; la charger par requête (middleware) ou à la lecture.
+
+## 2026-10-19 — Suppression d'un hébergement = perte de l'historique financier
+
+**Symptôme (évité)** : la clé étrangère `booking_requests.unit_id` est en `cascadeOnDelete` ; avec l'ajout des paiements (eux aussi en cascade), supprimer un hébergement aurait effacé réservations, encaissements et reçus.
+
+**Correctif** : `Admin\UnitController::destroy` refuse la suppression dès qu'il existe une réservation ; on désactive l'hébergement (« Visible sur le site ») à la place.
+
+**Leçon réutilisable** : dès qu'une table porte des données comptables, revoir toutes les cascades en amont ; préférer l'archivage à la suppression.
+
+## Bonnes pratiques validées — gestion des réservations
+
+- Toute règle métier de réservation (création, transitions, disponibilité, emails) passe par `App\Services\ReservationService` : le site public et l'admin appliquent exactement les mêmes règles.
+- Machine à états déclarée dans `config/reservations.php` (`transitions`) ; chaque changement est historisé (`booking_status_changes`).
+- Montant figé à la création (`total_amount` = nuits × tarif) : un changement de tarif ultérieur ne modifie pas les réservations passées.
+- Statut de paiement **calculé** à partir des encaissements (jamais stocké) : impossible d'avoir un statut incohérent avec les paiements.
+- Rapports : un seul calcul (`App\Reports\*::build()`) rendu en HTML, Excel et PDF → les trois formats concordent par construction.
+
+## 2026-10-19 — Site en français, messages d'erreur en anglais
+
+**Symptôme** : avec `APP_LOCALE=fr`, les erreurs de formulaire s'affichaient en anglais (« The name field is required. »).
+
+**Cause racine** : Laravel n'embarque que les traductions anglaises. Sans dossier `lang/fr/`, toute locale non fournie retombe sur l'anglais, sans erreur ni avertissement.
+
+**Correctif** : `lang/fr/{validation,auth,passwords,pagination}.php` (avec noms de champs lisibles dans `attributes`), et `lang/en.json` pour la version anglaise du site public (clés = phrases françaises). Script d'extraction des clés `__()` pour vérifier qu'aucune phrase n'est sans traduction.
+
+**Leçon réutilisable** : sur tout projet Laravel non anglophone, créer `lang/<locale>/validation.php` dès le premier formulaire, et tester un message d'erreur réel (`assertSessionHasErrors(['name' => 'Le champ nom est obligatoire.'])`).
+
+## 2026-10-19 — Composer sous Windows : le `^` disparaît
+
+**Symptôme** : `composer require pkg:^3.1` installait/visait la version exacte `3.1` (incompatible Laravel 13), puis l'autoloader n'était pas régénéré.
+
+**Cause racine** : `composer` est un script `.bat` ; pour `cmd.exe`, `^` est le caractère d'échappement et il est supprimé avant d'atteindre Composer.
+
+**Correctif** : `composer require vendor/pkg` sans contrainte (Composer écrit lui-même `^x.y`), ou contrainte entre guillemets.
+
+**Leçon réutilisable** : sous Windows, ne jamais donner de contrainte `^` non quotée dans une commande Composer.

@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class HotelSetting extends Model
+{
+    protected $fillable = [
+        'name',
+        'tagline',
+        'whatsapp',
+        'phone_display',
+        'email',
+        'admin_notification_email',
+        'address',
+        'instagram_url',
+        'google_maps_embed_url',
+        'services',
+        'hero_images',
+        'cancellation_policy',
+        'house_rules',
+        'deposit_percentage',
+    ];
+
+    protected $casts = [
+        'services' => 'array',
+        'hero_images' => 'array',
+    ];
+
+    /**
+     * Public URLs of the homepage slideshow, falling back to bundled photos
+     * until the manager uploads their own.
+     */
+    public static function heroImageUrls(?array $paths): array
+    {
+        if (! empty($paths)) {
+            return array_map(fn ($path) => asset('storage/'.$path), $paths);
+        }
+
+        return array_map(
+            fn ($file) => asset('images/gallery/'.$file),
+            config('hotel.default_hero_images'),
+        );
+    }
+
+    /**
+     * Get the single settings row, creating it from config defaults if missing.
+     */
+    public static function current(): self
+    {
+        return static::query()->firstOrCreate([], [
+            'name' => config('hotel.name'),
+            'tagline' => config('hotel.tagline'),
+            'whatsapp' => config('hotel.whatsapp'),
+            'phone_display' => config('hotel.phone_display'),
+            'email' => config('hotel.email'),
+            'admin_notification_email' => config('mail.admin_address'),
+            'address' => config('hotel.address'),
+            'instagram_url' => config('hotel.instagram_url'),
+            'google_maps_embed_url' => config('hotel.google_maps_embed_url'),
+            'services' => config('hotel.services'),
+        ]);
+    }
+}

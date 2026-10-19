@@ -1,0 +1,225 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * A reservation. The table keeps its historical name (booking_requests);
+ * a row starts as a request from the website or is created by the staff.
+ */
+class BookingRequest extends Model
+{
+    use HasFactory;
+
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_CONFIRMED = 'confirmed';
+    public const STATUS_CHECKED_IN = 'checked_in';
+    public const STATUS_CHECKED_OUT = 'checked_out';
+    public const STATUS_CANCELLED = 'cancelled';
+    public const STATUS_NO_SHOW = 'no_show';
+    public const STATUS_REFUSED = 'refused';
+
+    /** Statuses that lock the calendar for new requests. */
+    public const BLOCKING_STATUSES = [self::STATUS_CONFIRMED, self::STATUS_CHECKED_IN];
+
+    /** Statuses that count as a sold night (calendar grid, occupancy, revenue). */
+    public const OCCUPIED_STATUSES = [self::STATUS_CONFIRMED, self::STATUS_CHECKED_IN, self::STATUS_CHECKED_OUT];
+
+    public const SOURCE_WEBSITE = 'website';
+
+    protected $fillable = [
+        'unit_id',
+        'check_in',
+        'check_out',
+        'guests',
+        'name',
+        'email',
+        'phone',
+        'guest_nationality',
+        'guest_id_type',
+        'guest_id_number',
+        'message',
+        'status',
+        'source',
+        'total_amount',
+        'discount_amount',
+        'deposit_amount',
+        'cancellation_reason',
+        'cancelled_by',
+        'confirmed_at',
+        'checked_in_at',
+        'checked_out_at',
+        'cancelled_at',
+        'no_show_at',
+        'created_by',
+    ];
+
+    protected $casts = [
+        'check_in' => 'date',
+        'check_out' => 'date',
+        'total_amount' => 'decimal:2',
+        'discount_amount' => 'decimal:2',
+        'deposit_amount' => 'decimal:2',
+        'confirmed_at' => 'datetime',
+        'checked_in_at' => 'datetime',
+        'checked_out_at' => 'datetime',
+        'cancelled_at' => 'datetime',
+        'no_show_at' => 'datetime',
+    ];
+
+    protected static function booted(): void
+    {
+        static::created(function (BookingRequest $booking) {
+            if (! $booking->reference) {
+                $booking->forceFill([
+                    'reference' => 'OV-'.$booking->created_at->format('ym').'-'.str_pad((string) $booking->id, 4, '0', STR_PAD_LEFT),
+                ])->saveQuietly();
+            }
+        });
+    }
+
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->orderBy('paid_at')->orderBy('id');
+    }
+
+    public function notes(): HasMany
+    {
+        return $this->hasMany(BookingNote::class)->latest();
+    }
+
+    public function statusChanges(): HasMany
+    {
+        return $this->hasMany(BookingStatusChange::class)->latest()->latest('id');
+    }
+
+    public function scopeOccupied(Builder $query): Builder
+    {
+        return $query->whereIn('status', self::OCCUPIED_STATUSES);
+    }
+
+    /** Reservations whose stay overlaps [from, to). */
+    public function scopeOverlapping(Builder $query, string $from, string $to): Builder
+    {
+        return $query->where('check_in', '<', $to)->where('check_out', '>', $from);
+    }
+
+    public function nights(): int
+    {
+        return (int) $this->check_in->diffInDays($this->check_out);
+    }
+
+    // ---- Status ---------------------------------------------------------
+
+    public function statusLabel(): string
+    {
+        return config("reservations.statuses.{$this->status}.label", $this->status);
+    }
+
+    /** @return array<int, string> */
+    public function allowedTransitions(): array
+    {
+        return config("reservations.transitions.{$this->status}", []);
+    }
+
+    public function canTransitionTo(string $status): bool
+    {
+        return in_array($status, $this->allowedTransitions(), true);
+    }
+
+    public function isActive(): bool
+    {
+        return in_array($this->status, [self::STATUS_PENDING, self::STATUS_CONFIRMED, self::STATUS_CHECKED_IN], true);
+    }
+
+    public function sourceLabel(): string
+    {
+        return config("reservations.sources.{$this->source}", $this->source);
+    }
+
+    // ---- Money ----------------------------------------------------------
+
+    /** Amount owed by the guest after discount, or null while not priced. */
+    public function amountDue(): ?float
+    {
+        if ($this->total_amount === null) {
+            return null;
+        }
+
+        return max(0, (float) $this->total_amount - (float) $this->discount_amount);
+    }
+
+    public function amountPaid(): float
+    {
+        $payments = $this->relationLoaded('payments') ? $this->payments : $this->payments()->get();
+
+        return (float) $payments->sum(fn (Payment $payment) => $payment->signedAmount());
+    }
+
+    public function balance(): ?float
+    {
+        $due = $this->amountDue();
+
+        return $due === null ? null : $due - $this->amountPaid();
+    }
+
+    public function paymentStatus(): string
+    {
+        $due = $this->amountDue();
+        $paid = $this->amountPaid();
+
+        return match (true) {
+            $due === null => 'not_priced',
+            $paid <= 0 && $due > 0 => 'unpaid',
+            $paid < $due => 'partial',
+            $paid > $due => 'overpaid',
+            default => 'paid',
+        };
+    }
+
+    public static function suggestedTotal(Unit $unit, string $checkIn, string $checkOut): ?float
+    {
+        if ($unit->price_per_night === null) {
+            return null;
+        }
+
+        $nights = (int) \Illuminate\Support\Carbon::parse($checkIn)->diffInDays(\Illuminate\Support\Carbon::parse($checkOut));
+
+        return (float) $unit->price_per_night * max(1, $nights);
+    }
+
+    public static function suggestedDeposit(?float $total): ?float
+    {
+        if ($total === null) {
+            return null;
+        }
+
+        $percentage = (int) (HotelSetting::query()->value('deposit_percentage') ?? 30);
+
+        return round($total * $percentage / 100, -2);
+    }
+
+    /** Nights of this stay that fall within [from, to). */
+    public function nightsWithin(string $from, string $to): int
+    {
+        $start = max($this->check_in->toDateString(), $from);
+        $end = min($this->check_out->toDateString(), $to);
+
+        return $start < $end ? (int) \Illuminate\Support\Carbon::parse($start)->diffInDays(\Illuminate\Support\Carbon::parse($end)) : 0;
+    }
+}

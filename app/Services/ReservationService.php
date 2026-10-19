@@ -1,0 +1,145 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\ReservationException;
+use App\Mail\BookingStatusMail;
+use App\Models\BookingRequest;
+use App\Models\Unit;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+
+class ReservationService
+{
+    /** Statuses the guest is told about by email. */
+    private const NOTIFIED_STATUSES = [
+        BookingRequest::STATUS_CONFIRMED,
+        BookingRequest::STATUS_REFUSED,
+        BookingRequest::STATUS_CANCELLED,
+    ];
+
+    /**
+     * Create a reservation (website request or staff entry) with a price snapshot
+     * and its first history entry.
+     */
+    public function create(array $data, ?User $by = null): BookingRequest
+    {
+        $unit = Unit::findOrFail($data['unit_id']);
+        $status = $data['status'] ?? BookingRequest::STATUS_PENDING;
+
+        if (in_array($status, BookingRequest::BLOCKING_STATUSES, true)
+            && ! $unit->isAvailable($data['check_in'], $data['check_out'])) {
+            throw new ReservationException('Ces dates ne sont plus disponibles pour cet hébergement.');
+        }
+
+        $total = array_key_exists('total_amount', $data) && $data['total_amount'] !== null
+            ? (float) $data['total_amount']
+            : BookingRequest::suggestedTotal($unit, $data['check_in'], $data['check_out']);
+
+        return DB::transaction(function () use ($data, $by, $status, $total) {
+            $booking = BookingRequest::create([
+                ...$data,
+                'status' => $status,
+                'source' => $data['source'] ?? BookingRequest::SOURCE_WEBSITE,
+                'total_amount' => $total,
+                'discount_amount' => $data['discount_amount'] ?? 0,
+                'deposit_amount' => $data['deposit_amount'] ?? BookingRequest::suggestedDeposit($total),
+                'confirmed_at' => $status === BookingRequest::STATUS_CONFIRMED ? now() : null,
+                'created_by' => $by?->id,
+            ]);
+
+            $booking->statusChanges()->create([
+                'from_status' => null,
+                'to_status' => $status,
+                'user_id' => $by?->id,
+                'note' => $by ? 'Saisie par '.$by->name.' ('.$booking->sourceLabel().')' : 'Demande reçue via le site',
+            ]);
+
+            return $booking;
+        });
+    }
+
+    /**
+     * Move a reservation to another status, enforcing the hotel workflow.
+     *
+     * @param  array{note?: ?string, cancellation_reason?: ?string, cancelled_by?: ?string}  $context
+     */
+    public function transition(BookingRequest $booking, string $to, ?User $by, array $context = []): BookingRequest
+    {
+        if (! $booking->canTransitionTo($to)) {
+            throw new ReservationException(sprintf(
+                'Impossible de passer une réservation « %s » au statut « %s ».',
+                $booking->statusLabel(),
+                config("reservations.statuses.{$to}.label", $to),
+            ));
+        }
+
+        $attributes = ['status' => $to];
+
+        switch ($to) {
+            case BookingRequest::STATUS_CONFIRMED:
+                $available = $booking->unit->isAvailable(
+                    $booking->check_in->toDateString(),
+                    $booking->check_out->toDateString(),
+                    $booking->id,
+                );
+                if (! $available) {
+                    throw new ReservationException('Ces dates sont déjà prises par une autre réservation confirmée ou un blocage.');
+                }
+                $attributes['confirmed_at'] = now();
+                break;
+
+            case BookingRequest::STATUS_CHECKED_IN:
+                if (now()->startOfDay()->lt($booking->check_in)) {
+                    throw new ReservationException('L\'arrivée ne peut être enregistrée qu\'à partir du '.$booking->check_in->format('d/m/Y').'.');
+                }
+                $attributes['checked_in_at'] = now();
+                break;
+
+            case BookingRequest::STATUS_CHECKED_OUT:
+                $attributes['checked_out_at'] = now();
+                // Early departure: the remaining nights become available again.
+                if (now()->startOfDay()->lt($booking->check_out) && now()->startOfDay()->gt($booking->check_in)) {
+                    $context['note'] = trim(($context['note'] ?? '').' Départ anticipé (prévu le '.$booking->check_out->format('d/m/Y').').');
+                    $attributes['check_out'] = now()->toDateString();
+                }
+                break;
+
+            case BookingRequest::STATUS_NO_SHOW:
+                if (now()->startOfDay()->lt($booking->check_in)) {
+                    throw new ReservationException('Un no-show ne peut être déclaré qu\'à partir du jour d\'arrivée prévu.');
+                }
+                $attributes['no_show_at'] = now();
+                break;
+
+            case BookingRequest::STATUS_CANCELLED:
+                if (blank($context['cancellation_reason'] ?? null) || blank($context['cancelled_by'] ?? null)) {
+                    throw new ReservationException('Indiquez le motif de l\'annulation et qui annule.');
+                }
+                $attributes['cancelled_at'] = now();
+                $attributes['cancellation_reason'] = $context['cancellation_reason'];
+                $attributes['cancelled_by'] = $context['cancelled_by'];
+                break;
+        }
+
+        $from = $booking->status;
+
+        DB::transaction(function () use ($booking, $attributes, $from, $to, $by, $context) {
+            $booking->update($attributes);
+
+            $booking->statusChanges()->create([
+                'from_status' => $from,
+                'to_status' => $to,
+                'user_id' => $by?->id,
+                'note' => $context['note'] ?? ($to === BookingRequest::STATUS_CANCELLED ? $context['cancellation_reason'] : null),
+            ]);
+        });
+
+        if (in_array($to, self::NOTIFIED_STATUSES, true) && filled($booking->email)) {
+            Mail::to($booking->email)->send(new BookingStatusMail($booking->fresh('unit')));
+        }
+
+        return $booking;
+    }
+}

@@ -1,0 +1,115 @@
+<?php
+
+use App\Http\Controllers\Admin\AvailabilityController;
+use App\Http\Controllers\Admin\BlockedDateController;
+use App\Http\Controllers\Admin\BookingNoteController;
+use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\BookingRequestController as AdminBookingRequestController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\UnitController as AdminUnitController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\BookingRequestController;
+use App\Http\Controllers\ContactController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\UnitController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
+
+Route::get('/robots.txt', function () {
+    $lines = app()->isProduction()
+        ? ['User-agent: *', 'Disallow: /admin', 'Disallow: /login', 'Disallow: /profile', 'Disallow: /invitations', '', 'Sitemap: '.route('sitemap')]
+        : ['User-agent: *', 'Disallow: /'];
+
+    return response(implode("\n", $lines)."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+})->name('robots');
+
+Route::get('/mentions-legales', fn () => view('legal.show'))->name('legal');
+
+Route::get('/hebergements', [UnitController::class, 'index'])->name('units.index');
+Route::get('/hebergements/{unit}', [UnitController::class, 'show'])->name('units.show');
+Route::get('/hebergements/{unit}/reserver', [BookingRequestController::class, 'create'])->name('booking-requests.create');
+
+Route::middleware('throttle:5,1')->group(function () {
+    Route::post('/reservations', [BookingRequestController::class, 'store'])->name('booking-requests.store');
+    Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+});
+
+Route::get('/reservations/merci', [BookingRequestController::class, 'thankYou'])->name('booking-requests.thank-you');
+
+Route::get('/galerie', function () {
+    return view('gallery');
+})->name('gallery');
+
+Route::get('/a-propos', function () {
+    return view('about');
+})->name('about');
+
+Route::get('/contact', [ContactController::class, 'create'])->name('contact.create');
+
+Route::get('/invitations/{token}', [InvitationController::class, 'show'])->name('invitations.accept');
+Route::post('/invitations/{token}', [InvitationController::class, 'store'])->name('invitations.store');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+});
+
+Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('/reservations', [AdminBookingRequestController::class, 'index'])->name('booking-requests.index');
+    Route::get('/reservations/nouvelle', [AdminBookingRequestController::class, 'create'])->name('booking-requests.create');
+    Route::post('/reservations', [AdminBookingRequestController::class, 'store'])->name('booking-requests.store');
+    Route::get('/reservations/{bookingRequest}', [AdminBookingRequestController::class, 'show'])->name('booking-requests.show');
+    Route::get('/reservations/{bookingRequest}/modifier', [AdminBookingRequestController::class, 'edit'])->name('booking-requests.edit');
+    Route::put('/reservations/{bookingRequest}', [AdminBookingRequestController::class, 'updateDetails'])->name('booking-requests.update-details');
+    Route::patch('/reservations/{bookingRequest}/statut', [AdminBookingRequestController::class, 'update'])->name('booking-requests.update');
+
+    Route::post('/reservations/{bookingRequest}/paiements', [PaymentController::class, 'store'])->name('payments.store');
+    Route::get('/reservations/{bookingRequest}/paiements/{payment}/recu', [PaymentController::class, 'receipt'])->name('payments.receipt');
+    Route::post('/reservations/{bookingRequest}/notes', [BookingNoteController::class, 'store'])->name('notes.store');
+    Route::delete('/reservations/{bookingRequest}/notes/{note}', [BookingNoteController::class, 'destroy'])->name('notes.destroy');
+
+    Route::get('/rapports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/rapports/{report}', [ReportController::class, 'show'])->name('reports.show');
+    Route::get('/rapports/{report}/export/{format}', [ReportController::class, 'export'])->name('reports.export');
+
+    Route::get('/disponibilites', [AvailabilityController::class, 'index'])->name('availability');
+
+    Route::get('/hebergements', [AdminUnitController::class, 'index'])->name('units.index');
+
+    Route::get('/hebergements/{unit}/calendrier', [BlockedDateController::class, 'index'])->name('units.calendar');
+    Route::post('/hebergements/{unit}/blocages', [BlockedDateController::class, 'store'])->name('units.blocked-dates.store');
+    Route::delete('/hebergements/{unit}/blocages/{blockedDate}', [BlockedDateController::class, 'destroy'])->name('units.blocked-dates.destroy');
+
+    Route::middleware('manager')->group(function () {
+        Route::resource('hebergements', AdminUnitController::class)
+            ->parameters(['hebergements' => 'unit'])
+            ->names('units')
+            ->except(['index', 'show']);
+
+        Route::resource('utilisateurs', AdminUserController::class)
+            ->parameters(['utilisateurs' => 'user'])
+            ->names('users')
+            ->except('show');
+
+        Route::post('/utilisateurs/{user}/renvoyer-invitation', [AdminUserController::class, 'resendInvitation'])
+            ->name('users.resend-invitation');
+        Route::post('/utilisateurs/{user}/desactiver', [AdminUserController::class, 'deactivate'])->name('users.deactivate');
+        Route::post('/utilisateurs/{user}/reactiver', [AdminUserController::class, 'reactivate'])->name('users.reactivate');
+
+        Route::delete('/reservations/{bookingRequest}/paiements/{payment}', [PaymentController::class, 'destroy'])->name('payments.destroy');
+
+        Route::get('/parametres', [SettingController::class, 'edit'])->name('settings.edit');
+        Route::put('/parametres', [SettingController::class, 'update'])->name('settings.update');
+    });
+});
+
+require __DIR__.'/auth.php';

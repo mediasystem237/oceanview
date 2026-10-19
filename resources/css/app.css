@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@source "../**/*.blade.php";
+@source "../**/*.js";
+@source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php";
+
+@plugin "@tailwindcss/typography";
+
+@plugin "daisyui" {
+  themes: oceanview --default;
+}
+
+@plugin "daisyui/theme" {
+  name: "oceanview";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+  --color-base-100: #fcfaf5;
+  --color-base-200: #f3ecdf;
+  --color-base-300: #e8dcc5;
+  --color-base-content: #1e2a35;
+  --color-primary: #1b4965;
+  --color-primary-content: #f8fafc;
+  --color-secondary: #5fa8d3;
+  --color-secondary-content: #0b2a3b;
+  --color-accent: #dd7452;
+  --color-accent-content: #ffffff;
+  --color-neutral: #1e2a35;
+  --color-neutral-content: #f1f5f9;
+  --color-info: #0ea5e9;
+  --color-info-content: #f0f9ff;
+  --color-success: #16a34a;
+  --color-success-content: #f0fdf4;
+  --color-warning: #ca8a04;
+  --color-warning-content: #1e2a35;
+  --color-error: #dc2626;
+  --color-error-content: #fef2f2;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 1rem;
+  --border: 1px;
+}
+
+[x-cloak] {
+  display: none !important;
+}
+
+.cell-blocked {
+  background-color: var(--color-base-200);
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0 4px,
+    var(--color-base-300) 4px 8px
+  );
+}
+
+.prose :where(a):not(:where([class~="not-prose"] *)) {
+  color: var(--color-primary);
+}
