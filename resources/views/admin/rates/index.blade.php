@@ -95,7 +95,7 @@
                                             <td>
                                                 <div class="flex justify-end gap-1">
                                                     <a href="{{ route('admin.rates.edit', $period) }}" class="btn btn-ghost btn-xs">Modifier</a>
-                                                    <form method="POST" action="{{ route('admin.rates.destroy', $period) }}" onsubmit="return confirm('Supprimer cette période ? Les réservations déjà enregistrées gardent leur prix.')">
+                                                    <form method="POST" action="{{ route('admin.rates.destroy', $period) }}" data-confirm="Supprimer cette période ? Les réservations déjà enregistrées gardent leur prix.">
                                                         @csrf
                                                         @method('delete')
                                                         <button type="submit" class="btn btn-ghost btn-xs text-error">Supprimer</button>

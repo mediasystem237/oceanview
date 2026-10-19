@@ -34,7 +34,7 @@ php artisan view:cache
 
 ## 4. Tâches planifiées
 
-- [ ] Cron (purge des demandes non abouties de plus de 12 mois, annoncée dans la politique de confidentialité) :
+- [ ] Cron (purge des demandes non abouties de plus de 12 mois, annoncée dans la politique de confidentialité, et du journal des connexions de plus de 180 jours) :
 
 ```
 * * * * * cd /chemin/vers/ocean-view && php artisan schedule:run >> /dev/null 2>&1
@@ -52,6 +52,16 @@ php artisan view:cache
 - [ ] Télécharger un reçu PDF et un rapport Excel.
 - [ ] `https://<domaine>/robots.txt` affiche le sitemap en URL complète ; soumettre `https://<domaine>/sitemap.xml` dans Google Search Console.
 - [ ] Compléter les mentions légales (`LEGAL_*` dans `.env`) avec les informations du propriétaire.
+- [ ] Photos déjà en ligne avant l'optimisation automatique : `php artisan photos:optimize --dry-run`, puis sans `--dry-run`.
+
+## 5 bis. Sécurité
+
+- [ ] Derrière Cloudflare ou un proxy Nginx : `TRUSTED_PROXIES=*` (sinon HTTPS, HSTS et les IP du journal des connexions sont faux).
+- [ ] CSP : la première semaine, `SECURITY_CSP_REPORT_ONLY=true` ; ouvrir le site et l'extranet avec la console du navigateur (F12) et vérifier qu'aucune ressource n'est signalée « Content-Security-Policy ». Puis repasser à `false`.
+- [ ] En-têtes : `curl -I https://<domaine>/` doit montrer `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options`.
+- [ ] Mots de passe de l'extranet en production : 10 caractères minimum, majuscule, minuscule et chiffre.
+- [ ] Déconnexion après inactivité : `SECURITY_IDLE_MINUTES` (60 par défaut). Pas d'option « Se souvenir de moi » (postes d'accueil partagés).
+- [ ] Admin › Journal des connexions : à consulter régulièrement (échecs et blocages répétés = tentative d'intrusion). Le journal est purgé après 180 jours par la tâche planifiée.
 
 ## 6. Sauvegardes (obligatoire — données financières et pièces d'identité)
 

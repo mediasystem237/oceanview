@@ -26,7 +26,7 @@
         </fieldset>
         <fieldset class="fieldset py-0">
             <legend class="fieldset-legend pt-0">Trier par</legend>
-            <select name="sort" class="select" onchange="this.form.submit()">
+            <select name="sort" class="select" data-autosubmit>
                 @foreach($sorts as $key => $label)
                     <option value="{{ $key }}" @selected($sort === $key)>{{ $label }}</option>
                 @endforeach

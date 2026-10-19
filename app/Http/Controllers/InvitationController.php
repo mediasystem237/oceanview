@@ -41,6 +41,9 @@ class InvitationController extends Controller
         ]);
 
         Auth::login($user);
+        $request->session()->regenerate();
+        $user->forceFill(['last_login_at' => now()])->saveQuietly();
+        \App\Models\LoginEvent::record(\App\Models\LoginEvent::LOGIN, $request, $user);
 
         return redirect()->route('admin.dashboard')->with('status', 'Bienvenue, votre compte est activé.');
     }

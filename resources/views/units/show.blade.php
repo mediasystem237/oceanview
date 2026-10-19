@@ -30,7 +30,7 @@
         @if($photos->isNotEmpty())
             <div class="grid grid-cols-4 grid-rows-2 gap-2 rounded-2xl overflow-hidden h-64 sm:h-96 mb-10 fade-up">
                 @foreach($photos->take(3) as $photo)
-                    <button type="button" onclick="document.getElementById('photos-dialog').showModal()"
+                    <button type="button" data-open-dialog="photos-dialog"
                             class="relative overflow-hidden group focus-visible:outline-2 focus-visible:outline-primary {{ $loop->first ? ($photos->count() > 1 ? 'col-span-4 sm:col-span-3 row-span-2' : 'col-span-4 row-span-2') : 'hidden sm:block col-span-1 row-span-1' }}"
                             aria-label="{{ __('Voir toutes les photos') }}">
                         <img src="{{ $loop->first ? $photoUrl($photo) : $photoUrl($photo, true) }}" alt="{{ $unit->name }}"

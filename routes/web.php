@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\BookingRequestController as AdminBookingRequestController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GuestController;
+use App\Http\Controllers\Admin\LoginEventController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UnitController as AdminUnitController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
@@ -72,12 +73,12 @@ Route::get('/contact', [ContactController::class, 'create'])->name('contact.crea
 Route::get('/invitations/{token}', [InvitationController::class, 'show'])->name('invitations.accept');
 Route::post('/invitations/{token}', [InvitationController::class, 'store'])->name('invitations.store');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'idle'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
 });
 
-Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'idle'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/reservations', [AdminBookingRequestController::class, 'index'])->name('booking-requests.index');
@@ -126,6 +127,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
             ->name('users.resend-invitation');
         Route::post('/utilisateurs/{user}/desactiver', [AdminUserController::class, 'deactivate'])->name('users.deactivate');
         Route::post('/utilisateurs/{user}/reactiver', [AdminUserController::class, 'reactivate'])->name('users.reactivate');
+        Route::get('/journal-connexions', [LoginEventController::class, 'index'])->name('login-events.index');
 
         Route::delete('/reservations/{bookingRequest}/paiements/{payment}', [PaymentController::class, 'destroy'])->name('payments.destroy');
         Route::delete('/reservations/{bookingRequest}/extras/{charge}', [BookingChargeController::class, 'destroy'])->name('charges.destroy');

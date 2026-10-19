@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\LoginEvent;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -42,8 +43,11 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        // No "remember me": the extranet runs on shared front-desk computers and
+        // must honour the inactivity logout (LogoutIdleUsers).
+        if (! Auth::attempt($this->only('email', 'password'))) {
             RateLimiter::hit($this->throttleKey());
+            LoginEvent::record(LoginEvent::FAILED, $this, email: $this->string('email')->lower()->value());
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
@@ -54,6 +58,7 @@ class LoginRequest extends FormRequest
 
         if ($user->isDeactivated() || $user->isPendingInvitation()) {
             Auth::logout();
+            LoginEvent::record(LoginEvent::REFUSED, $this, $user);
 
             throw ValidationException::withMessages([
                 'email' => $user->isPendingInvitation()
@@ -65,6 +70,7 @@ class LoginRequest extends FormRequest
         RateLimiter::clear($this->throttleKey());
 
         Auth::user()->forceFill(['last_login_at' => now()])->saveQuietly();
+        LoginEvent::record(LoginEvent::LOGIN, $this, $user);
     }
 
     /**
@@ -79,6 +85,7 @@ class LoginRequest extends FormRequest
         }
 
         event(new Lockout($this));
+        LoginEvent::record(LoginEvent::LOCKOUT, $this, email: $this->string('email')->lower()->value());
 
         $seconds = RateLimiter::availableIn($this->throttleKey());
 

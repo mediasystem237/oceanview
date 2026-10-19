@@ -43,16 +43,16 @@
             <div class="flex flex-wrap gap-2">
                 @foreach($transitions as $target)
                     @if($target === 'cancelled')
-                        <button type="button" class="btn btn-sm {{ $buttonStyles[$target] }}" onclick="document.getElementById('cancel-modal').showModal()">
+                        <button type="button" class="btn btn-sm {{ $buttonStyles[$target] }}" data-open-dialog="cancel-modal">
                             {{ config('reservations.transition_labels.cancelled') }}
                         </button>
                     @elseif($target === 'checked_in')
-                        <button type="button" class="btn btn-sm {{ $buttonStyles[$target] }}" onclick="document.getElementById('checkin-modal').showModal()">
+                        <button type="button" class="btn btn-sm {{ $buttonStyles[$target] }}" data-open-dialog="checkin-modal">
                             {{ config('reservations.transition_labels.checked_in') }}
                         </button>
                     @else
                         <form method="POST" action="{{ route('admin.booking-requests.update', $booking) }}"
-                              @if($target === 'no_show') onsubmit="return confirm('Déclarer ce client en no-show ? Cette action est définitive.')" @endif>
+                              @if($target === 'no_show') data-confirm="Déclarer ce client en no-show ? Cette action est définitive." @endif>
                             @csrf
                             @method('patch')
                             <input type="hidden" name="status" value="{{ $target }}">
@@ -204,7 +204,7 @@
                                             <span class="text-base-content/60">{{ $note->author?->name ?? 'Système' }} · {{ $note->created_at->format('d/m/Y H:i') }}</span>
                                         </div>
                                         @if($isManager || $note->user_id === auth()->id())
-                                            <form method="POST" action="{{ route('admin.notes.destroy', [$booking, $note]) }}" onsubmit="return confirm('Supprimer cette note ?')">
+                                            <form method="POST" action="{{ route('admin.notes.destroy', [$booking, $note]) }}" data-confirm="Supprimer cette note ?">
                                                 @csrf
                                                 @method('delete')
                                                 <button type="submit" class="btn btn-ghost btn-xs" aria-label="Supprimer la note">Supprimer</button>
@@ -295,7 +295,7 @@
                                             </div>
                                         </div>
                                         @if($isManager)
-                                            <form method="POST" action="{{ route('admin.charges.destroy', [$booking, $charge]) }}" onsubmit="return confirm('Supprimer cet extra ? L\'opération sera tracée dans l\'historique.')">
+                                            <form method="POST" action="{{ route('admin.charges.destroy', [$booking, $charge]) }}" data-confirm="Supprimer cet extra ? L'opération sera tracée dans l'historique.">
                                                 @csrf
                                                 @method('delete')
                                                 <button type="submit" class="btn btn-ghost btn-xs text-error" aria-label="Supprimer l'extra {{ $charge->description }}">Suppr.</button>
@@ -365,7 +365,7 @@
                                     <div class="flex gap-1 shrink-0">
                                         <a href="{{ route('admin.payments.receipt', [$booking, $payment]) }}" class="btn btn-ghost btn-xs" aria-label="Télécharger le reçu {{ $payment->receiptNumber() }}">Reçu</a>
                                         @if($isManager)
-                                            <form method="POST" action="{{ route('admin.payments.destroy', [$booking, $payment]) }}" onsubmit="return confirm('Supprimer cet encaissement ? L\'opération sera tracée dans l\'historique.')">
+                                            <form method="POST" action="{{ route('admin.payments.destroy', [$booking, $payment]) }}" data-confirm="Supprimer cet encaissement ? L'opération sera tracée dans l'historique.">
                                                 @csrf
                                                 @method('delete')
                                                 <button type="submit" class="btn btn-ghost btn-xs text-error" aria-label="Supprimer l'encaissement">Suppr.</button>
@@ -444,7 +444,7 @@
                     <div role="alert" class="alert alert-info text-sm"><span>{{ $money($paid) }} ont été encaissés. Selon vos conditions d'annulation, enregistrez ensuite un remboursement si nécessaire.</span></div>
                 @endif
                 <div class="modal-action">
-                    <button type="button" class="btn btn-ghost" onclick="this.closest('dialog').close()">Retour</button>
+                    <button type="button" class="btn btn-ghost" data-close-dialog>Retour</button>
                     <button type="submit" class="btn btn-error">Confirmer l'annulation</button>
                 </div>
             </form>
@@ -482,7 +482,7 @@
                     <div role="alert" class="alert alert-warning text-sm"><span>Solde restant : {{ $money($balance) }}. Pensez à l'encaisser.</span></div>
                 @endif
                 <div class="modal-action">
-                    <button type="button" class="btn btn-ghost" onclick="this.closest('dialog').close()">Retour</button>
+                    <button type="button" class="btn btn-ghost" data-close-dialog>Retour</button>
                     <button type="submit" class="btn btn-primary">Enregistrer l'arrivée</button>
                 </div>
             </form>

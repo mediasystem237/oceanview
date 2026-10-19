@@ -74,14 +74,14 @@
                                 <button type="submit" class="btn btn-success btn-sm w-full">Réactiver le compte</button>
                             </form>
                         @elseif(! $user->isPendingInvitation())
-                            <form method="POST" action="{{ route('admin.users.deactivate', $user) }}" onsubmit="return confirm('Désactiver ce compte ? La personne ne pourra plus se connecter ; son historique est conservé.')">
+                            <form method="POST" action="{{ route('admin.users.deactivate', $user) }}" data-confirm="Désactiver ce compte ? La personne ne pourra plus se connecter ; son historique est conservé.">
                                 @csrf
                                 <button type="submit" class="btn btn-warning btn-outline btn-sm w-full">Désactiver le compte</button>
                             </form>
                             <p class="text-xs text-base-content/60">À utiliser quand un employé quitte l'établissement : ses réservations et encaissements restent attribués à son nom.</p>
                         @endif
 
-                        <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Supprimer définitivement ce compte ?')">
+                        <form method="POST" action="{{ route('admin.users.destroy', $user) }}" data-confirm="Supprimer définitivement ce compte ?">
                             @csrf
                             @method('delete')
                             <button type="submit" class="btn btn-error btn-ghost btn-sm w-full">{{ $user->isPendingInvitation() ? 'Annuler l\'invitation' : 'Supprimer le compte' }}</button>

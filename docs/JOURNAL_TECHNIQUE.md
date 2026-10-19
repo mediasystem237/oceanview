@@ -175,3 +175,13 @@ Toute photo (hébergement, image d'accueil) passe par `App\Services\ImageOptimiz
 Chaque réservation est rattachée à une fiche `guests` dans l'événement `saving` de `BookingRequest` : recherche par téléphone normalisé (`GuestIdentity::phone` : chiffres seuls, `00` retiré, `237` ajouté aux numéros camerounais à 9 chiffres), sinon par email en minuscules ; les dernières coordonnées connues l'emportent, un champ vide n'efface jamais une valeur existante. Les statistiques (séjours, nuits, montant réglé, no-shows) sont calculées depuis les réservations, jamais stockées. La migration rattrape les réservations existantes (plus anciennes d'abord).
 
 **Leçon réutilisable** : pour dédoublonner des clients saisis par des humains, normaliser avant de comparer (le même numéro arrive sous 4 formes) et faire le rattachement à un seul endroit (événement du modèle), pas dans chaque contrôleur.
+
+## 2026-10-20 — Sécurité : CSP compatible Alpine, sans gestionnaires inline
+
+**Contexte** : une Content-Security-Policy stricte bloque les attributs `onclick="..."`, `onsubmit="return confirm(...)"` (16 occurrences dans 7 vues) : boutons de modale et confirmations de suppression seraient devenus muets en production, sans erreur côté serveur.
+
+**Correctif** : remplacement mécanique (script avec `--dry-run`, audit des résidus à 0) par `data-confirm`, `data-open-dialog`, `data-close-dialog`, `data-autosubmit`, gérés par un écouteur délégué unique (`resources/js/ui-actions.js`). Test `test_views_contain_no_inline_event_handlers` qui échoue si un `on*=` réapparaît. CSP uniquement en production (le serveur Vite de dev sert les scripts depuis une autre origine), avec `'unsafe-eval'` requis par Alpine (build standard) et un mode `Report-Only` pour la première semaine.
+
+**Autres choix** : journal des connexions écrit explicitement dans `LoginRequest` (pas via l'événement `Login`, qui se déclenche aussi pour un compte désactivé qu'on déconnecte aussitôt) ; « Se souvenir de moi » supprimé, sinon le cookie de reconnexion contourne la déconnexion après inactivité ; `Cache-Control: no-store` sur l'extranet et la page client signée.
+
+**Leçon réutilisable** : avant d'activer une CSP, inventorier les `on*=` et `<script>` inline et les verrouiller par un test ; activer d'abord en `Report-Only`.
