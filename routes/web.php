@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Admin\AvailabilityController;
 use App\Http\Controllers\Admin\BlockedDateController;
+use App\Http\Controllers\Admin\BookingChargeController;
+use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\Admin\BookingNoteController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\RateController;
@@ -27,7 +29,7 @@ Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap')
 
 Route::get('/robots.txt', function () {
     $lines = app()->isProduction()
-        ? ['User-agent: *', 'Disallow: /admin', 'Disallow: /login', 'Disallow: /profile', 'Disallow: /invitations', '', 'Sitemap: '.route('sitemap')]
+        ? ['User-agent: *', 'Disallow: /admin', 'Disallow: /login', 'Disallow: /profile', 'Disallow: /invitations', 'Disallow: /ma-reservation', '', 'Sitemap: '.route('sitemap')]
         : ['User-agent: *', 'Disallow: /'];
 
     return response(implode("\n", $lines)."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
@@ -87,6 +89,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
 
     Route::post('/reservations/{bookingRequest}/paiements', [PaymentController::class, 'store'])->name('payments.store');
     Route::get('/reservations/{bookingRequest}/paiements/{payment}/recu', [PaymentController::class, 'receipt'])->name('payments.receipt');
+    Route::post('/reservations/{bookingRequest}/extras', [BookingChargeController::class, 'store'])->name('charges.store');
+    Route::get('/reservations/{bookingRequest}/facture', [InvoiceController::class, 'show'])->name('invoices.show');
     Route::post('/reservations/{bookingRequest}/notes', [BookingNoteController::class, 'store'])->name('notes.store');
     Route::delete('/reservations/{bookingRequest}/notes/{note}', [BookingNoteController::class, 'destroy'])->name('notes.destroy');
 
@@ -119,6 +123,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::post('/utilisateurs/{user}/reactiver', [AdminUserController::class, 'reactivate'])->name('users.reactivate');
 
         Route::delete('/reservations/{bookingRequest}/paiements/{payment}', [PaymentController::class, 'destroy'])->name('payments.destroy');
+        Route::delete('/reservations/{bookingRequest}/extras/{charge}', [BookingChargeController::class, 'destroy'])->name('charges.destroy');
 
         Route::get('/tarifs', [RateController::class, 'index'])->name('rates.index');
         Route::get('/tarifs/periodes/nouvelle', [RateController::class, 'create'])->name('rates.create');

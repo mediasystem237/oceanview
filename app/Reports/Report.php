@@ -64,10 +64,10 @@ abstract class Report
         return (int) $this->from->diffInDays($this->to) + 1;
     }
 
-    /** Share of the stay price that belongs to the given window. */
+    /** Share of the accommodation price (extras excluded) that belongs to the given window. */
     protected function proratedRevenue(BookingRequest $booking, string $from, string $to): float
     {
-        $due = $booking->amountDue();
+        $due = $booking->accommodationDue();
         $nights = $booking->nights();
 
         if (! $due || $nights === 0) {

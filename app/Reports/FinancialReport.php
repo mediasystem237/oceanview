@@ -2,6 +2,7 @@
 
 namespace App\Reports;
 
+use App\Models\BookingCharge;
 use App\Models\BookingRequest;
 use App\Models\Payment;
 
@@ -19,7 +20,7 @@ class FinancialReport extends Report
 
     public static function description(): string
     {
-        return 'Encaissements par mode de paiement, remboursements et reste à encaisser.';
+        return 'Encaissements par mode de paiement, remboursements, extras et reste à encaisser.';
     }
 
     public function build(): array
@@ -52,8 +53,20 @@ class FinancialReport extends Report
 
         $from = $this->from->toDateString();
         $to = $this->toExclusive();
-        $revenue = BookingRequest::with('payments')->occupied()->overlapping($from, $to)->get()
+        $revenue = BookingRequest::occupied()->overlapping($from, $to)->get()
             ->sum(fn ($b) => $this->proratedRevenue($b, $from, $to));
+
+        $charges = BookingCharge::whereBetween('charged_on', [$this->from->toDateString(), $this->to->toDateString()])
+            ->whereHas('bookingRequest', fn ($q) => $q->occupied())
+            ->get();
+        $extras = (float) $charges->sum('amount');
+        $byCategory = collect(config('reservations.charge_categories'))
+            ->map(fn ($label, $category) => [$label, $charges->where('category', $category)->count(), (float) $charges->where('category', $category)->sum('amount')])
+            ->filter(fn ($row) => $row[1] > 0)
+            ->values();
+        if ($byCategory->isNotEmpty()) {
+            $byCategory->push(['Total', $charges->count(), $extras]);
+        }
 
         return [
             'summary' => [
@@ -61,6 +74,7 @@ class FinancialReport extends Report
                 'Remboursé' => self::money($refunded),
                 'Encaissement net' => self::money($received - $refunded),
                 'Chiffre d\'affaires hébergement de la période' => self::money($revenue),
+                'Extras facturés sur la période' => self::money($extras),
                 'Reste à encaisser' => self::money($outstanding->sum(fn ($b) => $b->balance())),
                 'Réservations avec solde dû' => $outstanding->count(),
             ],
@@ -85,6 +99,12 @@ class FinancialReport extends Report
                         $p->signedAmount(),
                     ])->all(),
                     'empty' => 'Aucun encaissement sur la période.',
+                ],
+                [
+                    'title' => 'Extras par catégorie',
+                    'headings' => ['Catégorie', 'Lignes', 'Montant (FCFA)'],
+                    'rows' => $byCategory->all(),
+                    'empty' => 'Aucun extra facturé sur la période.',
                 ],
                 [
                     'title' => 'Reste à encaisser',

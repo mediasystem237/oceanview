@@ -97,6 +97,9 @@
                             <div class="flex justify-between"><span class="text-base-content/60">{{ __('Séjour') }}</span><span>{{ $money($booking->total_amount) }}</span></div>
                             <div class="flex justify-between text-success"><span>{{ __('Remise') }}</span><span>− {{ $money($booking->discount_amount) }}</span></div>
                         @endif
+                        @if($booking->extrasTotal() > 0)
+                            <div class="flex justify-between"><span class="text-base-content/60">{{ __('Extras (restaurant, bar…)') }}</span><span>+ {{ $money($booking->extrasTotal()) }}</span></div>
+                        @endif
                         <div class="flex justify-between font-semibold"><span>{{ __('Total') }}</span><span>{{ $money($due) }}</span></div>
                         @if($booking->deposit_amount > 0 && ! in_array($status, $closedStatuses, true))
                             <div class="flex justify-between"><span class="text-base-content/60">{{ __('Acompte demandé') }}</span><span>{{ $money($booking->deposit_amount) }}</span></div>

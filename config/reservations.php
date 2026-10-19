@@ -56,6 +56,19 @@ return [
         'other' => 'Autre',
     ],
 
+    /* Extras billed on the stay invoice, on top of the accommodation. */
+    'charge_categories' => [
+        'restaurant' => 'Restaurant',
+        'bar' => 'Bar',
+        'room_service' => 'Service en chambre',
+        'laundry' => 'Blanchisserie',
+        'transfer' => 'Transfert / transport',
+        'excursion' => 'Excursion / activité',
+        'extra_bed' => 'Lit d\'appoint',
+        'damage' => 'Dégâts / casse',
+        'other' => 'Autre',
+    ],
+
     'payment_statuses' => [
         'unpaid' => ['label' => 'Impayé', 'badge' => 'badge-error badge-outline'],
         'partial' => ['label' => 'Acompte versé', 'badge' => 'badge-warning'],

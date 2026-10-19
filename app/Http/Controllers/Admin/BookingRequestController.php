@@ -105,7 +105,7 @@ class BookingRequestController extends Controller
 
     public function show(BookingRequest $bookingRequest)
     {
-        $bookingRequest->load(['unit', 'payments.receiver', 'notes.author', 'statusChanges.user', 'creator']);
+        $bookingRequest->load(['unit', 'payments.receiver', 'charges.author', 'notes.author', 'statusChanges.user', 'creator']);
 
         return view('admin.booking-requests.show', ['booking' => $bookingRequest]);
     }

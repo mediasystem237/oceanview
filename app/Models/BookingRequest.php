@@ -67,6 +67,7 @@ class BookingRequest extends Model
         'total_amount' => 'decimal:2',
         'discount_amount' => 'decimal:2',
         'deposit_amount' => 'decimal:2',
+        'extras_amount' => 'decimal:2',
         'price_breakdown' => 'array',
         'confirmed_at' => 'datetime',
         'checked_in_at' => 'datetime',
@@ -99,6 +100,11 @@ class BookingRequest extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class)->orderBy('paid_at')->orderBy('id');
+    }
+
+    public function charges(): HasMany
+    {
+        return $this->hasMany(BookingCharge::class)->orderBy('charged_on')->orderBy('id');
     }
 
     public function notes(): HasMany
@@ -169,14 +175,32 @@ class BookingRequest extends Model
 
     // ---- Money ----------------------------------------------------------
 
-    /** Amount owed by the guest after discount, or null while not priced. */
-    public function amountDue(): ?float
+    /** Accommodation only, after discount (occupancy, ADR and revenue reports), or null while not priced. */
+    public function accommodationDue(): ?float
     {
         if ($this->total_amount === null) {
             return null;
         }
 
         return max(0, (float) $this->total_amount - (float) $this->discount_amount);
+    }
+
+    public function extrasTotal(): float
+    {
+        return (float) $this->extras_amount;
+    }
+
+    /** Everything the guest owes: accommodation plus extras, or null while the stay is not priced. */
+    public function amountDue(): ?float
+    {
+        $accommodation = $this->accommodationDue();
+
+        return $accommodation === null ? null : $accommodation + $this->extrasTotal();
+    }
+
+    public function refreshExtrasAmount(): void
+    {
+        $this->forceFill(['extras_amount' => (float) $this->charges()->sum('amount')])->saveQuietly();
     }
 
     public function amountPaid(): float

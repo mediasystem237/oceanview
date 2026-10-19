@@ -7,6 +7,7 @@
         $progress = $due ? min(100, max(0, round($paid / $due * 100))) : 0;
         $isManager = auth()->user()->isManager();
         $transitions = $booking->allowedTransitions();
+        $billable = in_array($booking->status, \App\Models\BookingRequest::OCCUPIED_STATUSES, true);
         $buttonStyles = [
             'confirmed' => 'btn-success',
             'checked_in' => 'btn-primary',
@@ -61,6 +62,11 @@
 
                 @if($booking->isActive())
                     <a href="{{ route('admin.booking-requests.edit', $booking) }}" class="btn btn-sm btn-outline">Modifier</a>
+                @endif
+                @if($billable && $due !== null)
+                    <a href="{{ route('admin.invoices.show', $booking) }}" class="btn btn-sm btn-outline">
+                        {{ $booking->status === 'checked_out' ? 'Facture' : 'Facture proforma' }}
+                    </a>
                 @endif
                 @if($booking->phone)
                     <a href="https://wa.me/{{ preg_replace('/\D/', '', $booking->phone) }}" target="_blank" rel="noopener" class="btn btn-sm btn-ghost">WhatsApp</a>
@@ -229,6 +235,9 @@
                         @if($booking->discount_amount > 0)
                             <div class="flex justify-between"><dt class="text-base-content/60">Remise</dt><dd>− {{ $money($booking->discount_amount) }}</dd></div>
                         @endif
+                        @if($booking->extrasTotal() > 0)
+                            <div class="flex justify-between"><dt class="text-base-content/60">Extras</dt><dd>+ {{ $money($booking->extrasTotal()) }}</dd></div>
+                        @endif
                         <div class="flex justify-between font-semibold"><dt>Total dû</dt><dd>{{ $money($due) }}</dd></div>
                         <div class="flex justify-between"><dt class="text-base-content/60">Acompte demandé</dt><dd>{{ $money($booking->deposit_amount) }}</dd></div>
                         <div class="flex justify-between"><dt class="text-base-content/60">Encaissé</dt><dd class="text-success">{{ $money($paid) }}</dd></div>
@@ -245,6 +254,73 @@
                     @endif
                 </div>
             </div>
+
+            @if($billable)
+                <div class="card bg-base-100 border border-base-300">
+                    <div class="card-body">
+                        <h3 class="card-title text-base">Extras du séjour</h3>
+
+                        @if($booking->charges->isEmpty())
+                            <p class="text-sm text-base-content/60">Aucun extra (restaurant, bar, blanchisserie…).</p>
+                        @else
+                            <ul class="divide-y divide-base-200">
+                                @foreach($booking->charges as $charge)
+                                    <li class="py-2 flex items-start justify-between gap-2 text-sm">
+                                        <div class="min-w-0">
+                                            <div class="font-medium">{{ $money($charge->amount) }} <span class="font-normal text-base-content/70">· {{ $charge->description }}</span></div>
+                                            <div class="text-xs text-base-content/60">
+                                                {{ $charge->charged_on->format('d/m/Y') }} · {{ $charge->categoryLabel() }}
+                                                @if($charge->quantity > 1) · {{ $charge->quantity }} × {{ $money($charge->unit_price) }} @endif
+                                                · {{ $charge->author?->name }}
+                                            </div>
+                                        </div>
+                                        @if($isManager)
+                                            <form method="POST" action="{{ route('admin.charges.destroy', [$booking, $charge]) }}" onsubmit="return confirm('Supprimer cet extra ? L\'opération sera tracée dans l\'historique.')">
+                                                @csrf
+                                                @method('delete')
+                                                <button type="submit" class="btn btn-ghost btn-xs text-error" aria-label="Supprimer l'extra {{ $charge->description }}">Suppr.</button>
+                                            </form>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+
+                        <form method="POST" action="{{ route('admin.charges.store', $booking) }}" class="mt-4 space-y-2 border-t border-base-300 pt-4">
+                            @csrf
+                            <div class="grid grid-cols-2 gap-2">
+                                <fieldset class="fieldset py-0">
+                                    <legend class="fieldset-legend pt-0">Catégorie</legend>
+                                    <select name="category" class="select select-sm w-full" required>
+                                        @foreach(config('reservations.charge_categories') as $key => $label)
+                                            <option value="{{ $key }}" @selected(old('category') === $key)>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </fieldset>
+                                <fieldset class="fieldset py-0">
+                                    <legend class="fieldset-legend pt-0">Date</legend>
+                                    <input type="date" name="charged_on" required max="{{ now()->toDateString() }}" class="input input-sm w-full" value="{{ old('charged_on', now()->toDateString()) }}">
+                                </fieldset>
+                            </div>
+                            <fieldset class="fieldset py-0">
+                                <legend class="fieldset-legend pt-0">Désignation</legend>
+                                <input type="text" name="description" required maxlength="255" class="input input-sm w-full" placeholder="Ex. : dîner 2 couverts, 3 bières…" value="{{ old('description') }}">
+                            </fieldset>
+                            <div class="grid grid-cols-[5rem_1fr] gap-2">
+                                <fieldset class="fieldset py-0">
+                                    <legend class="fieldset-legend pt-0">Qté</legend>
+                                    <input type="number" name="quantity" min="1" max="999" step="1" required class="input input-sm w-full" value="{{ old('quantity', 1) }}">
+                                </fieldset>
+                                <fieldset class="fieldset py-0">
+                                    <legend class="fieldset-legend pt-0">Prix unitaire (FCFA)</legend>
+                                    <input type="number" name="unit_price" min="1" step="1" required class="input input-sm w-full" value="{{ old('unit_price') }}">
+                                </fieldset>
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-outline w-full">Ajouter l'extra</button>
+                        </form>
+                    </div>
+                </div>
+            @endif
 
             <div class="card bg-base-100 border border-base-300">
                 <div class="card-body">
