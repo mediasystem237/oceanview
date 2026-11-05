@@ -22,8 +22,8 @@ return [
         'directives' => [
             'default-src' => ["'self'"],
             'script-src' => ["'self'", "'unsafe-eval'"],
-            'style-src' => ["'self'", "'unsafe-inline'", 'https://fonts.bunny.net'],
-            'font-src' => ["'self'", 'https://fonts.bunny.net', 'data:'],
+            'style-src' => ["'self'", "'unsafe-inline'"],
+            'font-src' => ["'self'", 'data:'],
             'img-src' => ["'self'", 'data:', 'blob:'],
             'connect-src' => ["'self'"],
             'frame-src' => ['https://www.google.com', 'https://maps.google.com'],

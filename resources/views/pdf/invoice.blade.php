@@ -25,7 +25,7 @@
                 @endunless
             </td>
             <td style="vertical-align: top; width: 45%;">
-                <div style="border: 1px solid #e8dcc5; padding: 8px;">
+                <div style="border: 1px solid #d6e5f2; padding: 8px;">
                     <strong>{{ $booking->name }}</strong><br>
                     {{ $booking->phone }}@if($booking->email)<br>{{ $booking->email }}@endif
                     <br><span class="muted">Réservation {{ $booking->reference }}</span>

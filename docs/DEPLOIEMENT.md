@@ -89,3 +89,26 @@ php artisan up
 - [ ] Paramètres › taux du dollar : le saisir pour activer l'affichage en dollars (indicatif, avec sa date). L'euro utilise la parité fixe 1 € = 655,957 FCFA.
 - [ ] `TRUSTED_PROXIES` : préférer la liste des IP du proxy à `*` quand le serveur n'est pas exclusivement joignable via ce proxy ; avec `*` et un accès direct, un visiteur peut falsifier `X-Forwarded-For` et contourner les limites de tentatives.
 - [ ] Les montants en euros et dollars sont affichés seulement sur le site public (liste, fiche hébergement, recherche) ; les emails, factures, reçus et la page « Ma réservation » restent en FCFA.
+
+## 9. Vitesse du site
+
+Ce que le code fait déjà : site public sans l'éditeur de texte riche (le bundle `app.js` ne contient que Alpine et le calendrier ; `admin.js` ne se charge que dans l'extranet), police Figtree hébergée sur le site (aucune requête vers un autre domaine), images d'hébergement en vignettes, page Galerie en miniatures WebP.
+
+À faire côté serveur :
+
+- [ ] `npm run build` après chaque changement de style ou de script, puis vérifier que les fichiers `public/build/assets/app-*.js` et `admin-*.js` ont un nouveau nom (hash).
+- [ ] `php artisan gallery:thumbnails` : crée `public/images/gallery/thumbs/*.webp` (environ 190 Ko -> 30 à 50 Ko par photo). À relancer seulement quand on ajoute des photos à la galerie ; `--force` pour tout refaire.
+- [ ] `php artisan photos:optimize` pour les photos d'hébergement envoyées avant l'optimisation automatique.
+- [ ] `php artisan optimize` (met en cache config, routes, vues, événements) à chaque déploiement.
+- [ ] Compression : activer gzip (ou brotli) pour `text/html`, `text/css`, `application/javascript`, `application/json`, `image/svg+xml`. Le CSS fait environ 215 Ko brut : compressé, il est plusieurs fois plus léger.
+- [ ] Cache navigateur : les fichiers de `/build/` ont un nom qui change à chaque build, donc on peut les garder un an. Exemple Nginx :
+
+```nginx
+location /build/ { expires 1y; add_header Cache-Control "public, immutable"; access_log off; }
+location ~* \.(jpg|jpeg|png|webp|svg|ico|woff2)$ { expires 30d; add_header Cache-Control "public"; access_log off; }
+```
+
+- [ ] OPcache activé en production (`opcache.enable=1`, `opcache.validate_timestamps=0` puis `php artisan optimize` + rechargement de PHP-FPM à chaque déploiement).
+- [ ] Sessions et cache : `SESSION_DRIVER=file` et `CACHE_STORE=file` sur un serveur unique (chaque visiteur, robots compris, crée une session ; en base de données c'est une écriture MySQL par visite). Passer à Redis si l'hébergement en propose.
+- [ ] Envoi des emails : avec `QUEUE_CONNECTION=sync`, le client attend l'envoi SMTP après sa demande (1 à 5 secondes). Pour que la réponse soit immédiate : `QUEUE_CONNECTION=database` et un cron `* * * * * php artisan queue:work --stop-when-empty --max-time=55`.
+- [ ] Cloudflare (si utilisé) : activer Brotli et le cache des fichiers statiques (les fichiers sont déjà minifiés par `npm run build`).

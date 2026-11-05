@@ -7,10 +7,11 @@
             @for ($i = 1; $i <= 43; $i++)
                 @continue(in_array($i, config('hotel.gallery_excluded', []), true))
                 <img
-                    src="{{ asset('images/gallery/gallery-'.str_pad($i, 2, '0', STR_PAD_LEFT).'.jpg') }}"
+                    src="{{ \App\Support\Gallery::thumb($i) }}"
                     alt="Ocean View Kribi"
                     loading="lazy"
-                    class="w-full rounded-box break-inside-avoid"
+                    decoding="async"
+                    class="w-full rounded-box break-inside-avoid bg-base-200"
                 >
             @endfor
         </div>

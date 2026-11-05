@@ -231,3 +231,19 @@ Chaque réservation est rattachée à une fiche `guests` dans l'événement `sav
 Les listes de réservations et le tableau de bord chargeaient tout l'historique (avec les paiements) pour filtrer et calculer les soldes en PHP. `BookingRequest::wherePaymentStatus()` et `outstandingSummary()` reproduisent `paymentStatus()` et `balance()` en SQL (sous-requête sur `payments`) ; un test compare les deux résultats sur tous les cas (impayé, partiel, payé, trop-perçu, remboursement, remise, extras, non chiffré). Le même changement a ajouté les index sur `booking_requests` (hébergement + statut + dates, statut + arrivée, statut + départ, création) et `blocked_dates`, et la lecture des paramètres de l'hôtel une seule fois par requête (`HotelSetting::cached()`, liaison `scoped` : un worker de file ne garde jamais d'anciens réglages).
 
 **Leçon réutilisable** : quand une règle métier existe en PHP et en SQL, garder un test de parité entre les deux, sinon elles divergent en silence.
+
+## 2026-11-05 — Thème océan : couleurs tirées du logo, plus d'orange
+
+**Constat** : le logo est blanc, bleu roi (toit, palmiers), bleu clair et turquoise (vague). Le thème utilisait un corail orange (`#dd7452`) comme couleur d'accent (tous les `btn-accent`, badges, liens d'appel à l'action) et des fonds crème sable (`#fcfaf5`, `#f3ecdf`, `#e8dcc5`) qui tiraient vers l'orange.
+
+**Correctif** : un seul endroit, le thème DaisyUI `oceanview` dans `resources/css/app.css` ; les vues n'utilisent que des couleurs sémantiques (`primary`, `accent`, `base-*`), donc tout le site suit. Palette : primary `#17409a` (bleu océan profond, 8:1 sur blanc), secondary `#27b4cc` (turquoise de la vague), accent `#0b7f95` (bleu-vert profond, 4,7:1 avec texte blanc), fonds `#fbfdff` / `#eef5fb` / `#d6e5f2`, texte `#12263f`. Mêmes valeurs dans les pages d'erreur et les PDF (factures, reçus, rapports), qui ont leurs propres feuilles de style. Les couleurs de signalement (succès vert, erreur rouge, avertissement ambre) restent : ce sont des signaux, pas de la décoration.
+
+**Leçon réutilisable** : centraliser les couleurs dans les jetons du thème rend un changement de charte graphique d'environ 30 lignes. Les seuls endroits à penser en plus : les gabarits qui n'utilisent pas le CSS du site (erreurs, PDF, emails).
+
+## 2026-11-05 — Vitesse : ne pas faire payer l'éditeur de texte aux visiteurs
+
+**Constat** : un seul bundle `app.js` de 445 Ko (TipTap, grille de disponibilités, cloche de l'extranet) pour tout le monde, et une police chargée depuis un autre domaine (requête DNS + TLS bloquante).
+
+**Correctif** : deux points d'entrée Vite. `app.js` (site public et connexion : Alpine, calendrier de dates, actions `data-*`) et `admin.js` (extranet : éditeur riche, grille, cloche), chacun avec l'Alpine partagé en morceau commun. Police Figtree variable hébergée (`@fontsource-variable/figtree`, sous-ensemble latin téléchargé à la demande), retrait de `fonts.bunny.net` de la CSP. Galerie : miniatures WebP (`gallery:thumbnails`) avec repli sur l'original tant qu'elles n'existent pas.
+
+**Leçon réutilisable** : mesurer d'abord (les pages publiques ne font que 1 à 5 requêtes SQL : le problème était le poids envoyé, pas la base). Tout composant lourd réservé à un espace (admin) mérite son propre point d'entrée.
