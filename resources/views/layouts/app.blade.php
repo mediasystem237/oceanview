@@ -47,14 +47,76 @@
                                 Voir le site
                             </a>
 
-                            <a href="{{ route('admin.booking-requests.index', ['status' => 'pending']) }}" class="btn btn-ghost btn-square btn-sm text-primary-content" aria-label="Demandes en attente : {{ $pendingRequestsCount }}">
-                                <div class="indicator">
-                                    @if($pendingRequestsCount > 0)
-                                        <span class="indicator-item badge badge-accent badge-xs">{{ $pendingRequestsCount }}</span>
-                                    @endif
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" /></svg>
+                            <div class="relative"
+                                 x-data="notificationBell(@js([
+                                     'summaryUrl' => route('admin.notifications.summary'),
+                                     'readAllUrl' => route('admin.notifications.read-all'),
+                                     'csrf' => csrf_token(),
+                                     'unread' => $notificationCounts['unread'],
+                                     'todo' => $notificationCounts['todo'],
+                                 ]))"
+                                 @keydown.escape.window="open = false" @click.outside="open = false">
+                                <button type="button" class="btn btn-ghost btn-square btn-sm text-primary-content" @click="toggle()"
+                                        :aria-expanded="open" aria-haspopup="true"
+                                        :aria-label="`Notifications : ${unread} non lue(s), ${todo} à faire aujourd'hui`">
+                                    <span class="indicator">
+                                        <span class="indicator-item badge badge-accent badge-xs" x-show="badge" x-text="badge" @if(! ($notificationCounts['unread'] + $notificationCounts['todo'])) x-cloak @endif>{{ $notificationCounts['unread'] + $notificationCounts['todo'] }}</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-6 h-6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" /></svg>
+                                    </span>
+                                </button>
+
+                                <div x-show="open" x-cloak x-transition.opacity.duration.150ms
+                                     class="absolute right-0 mt-2 w-[min(24rem,calc(100vw-1.5rem))] rounded-box bg-base-100 text-base-content shadow-xl border border-base-300 z-50 overflow-hidden">
+                                    <div class="flex items-center justify-between px-4 py-3 border-b border-base-300">
+                                        <span class="font-semibold">Notifications</span>
+                                        <button type="button" class="btn btn-ghost btn-xs" x-show="unread > 0" @click="readAll()">Tout marquer comme lu</button>
+                                    </div>
+
+                                    <div class="max-h-[70vh] overflow-y-auto">
+                                        <template x-if="!loaded && !error">
+                                            <div class="p-4 space-y-3" aria-live="polite">
+                                                <div class="skeleton h-4 w-3/4"></div><div class="skeleton h-4 w-1/2"></div><div class="skeleton h-4 w-2/3"></div>
+                                            </div>
+                                        </template>
+                                        <template x-if="error && !loaded">
+                                            <p class="p-4 text-sm text-error">Impossible de charger les notifications. Réessayez dans un instant.</p>
+                                        </template>
+
+                                        <template x-if="tasks.length">
+                                            <div class="px-4 py-3 bg-base-200/60 border-b border-base-300">
+                                                <div class="text-[11px] uppercase tracking-wider text-base-content/60 font-semibold mb-1">À faire aujourd'hui</div>
+                                                <ul class="space-y-1">
+                                                    <template x-for="task in tasks" :key="task.url + task.label">
+                                                        <li><a :href="task.url" class="link link-hover text-sm" x-text="task.label"></a></li>
+                                                    </template>
+                                                </ul>
+                                            </div>
+                                        </template>
+
+                                        <ul class="divide-y divide-base-200">
+                                            <template x-for="item in items" :key="item.id">
+                                                <li>
+                                                    <a :href="item.url" class="flex gap-3 px-4 py-3 hover:bg-base-200/60" :class="item.read ? '' : 'bg-secondary/5'">
+                                                        <span class="mt-1.5 w-2 h-2 rounded-full shrink-0"
+                                                              :class="item.read ? 'bg-transparent' : ({ security: 'bg-error', cancelled: 'bg-error', warning: 'bg-warning' }[item.kind] || 'bg-accent')"></span>
+                                                        <span class="min-w-0 flex-1">
+                                                            <span class="block text-sm truncate" :class="item.read ? '' : 'font-semibold'" x-text="item.title"></span>
+                                                            <span class="block text-xs text-base-content/60 truncate" x-text="item.body"></span>
+                                                            <span class="block text-[11px] text-base-content/50 mt-0.5" x-text="item.ago"></span>
+                                                        </span>
+                                                    </a>
+                                                </li>
+                                            </template>
+                                        </ul>
+
+                                        <template x-if="loaded && !items.length && !tasks.length">
+                                            <p class="p-6 text-center text-sm text-base-content/60">Rien de nouveau. Tout est à jour.</p>
+                                        </template>
+                                    </div>
+
+                                    <a href="{{ route('admin.notifications.index') }}" class="block text-center text-sm py-2.5 border-t border-base-300 hover:bg-base-200/60">Voir toutes les notifications</a>
                                 </div>
-                            </a>
+                            </div>
 
                             <div class="dropdown dropdown-end">
                                 <div tabindex="0" role="button" class="btn btn-ghost btn-sm text-primary-content gap-2 px-1.5" aria-label="Menu du compte">

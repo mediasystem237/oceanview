@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\Admin\NotificationController;
 use App\Models\BookingRequest;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\View;
@@ -31,10 +32,12 @@ class AppServiceProvider extends ServiceProvider
             : Password::min(8));
 
         View::composer('layouts.app', function ($view) {
-            $view->with(
-                'pendingRequestsCount',
-                auth()->check() ? BookingRequest::where('status', BookingRequest::STATUS_PENDING)->count() : 0,
-            );
+            $user = auth()->user();
+            $view->with('pendingRequestsCount', $user ? BookingRequest::where('status', BookingRequest::STATUS_PENDING)->count() : 0);
+            $view->with('notificationCounts', [
+                'unread' => $user ? $user->unreadNotifications()->count() : 0,
+                'todo' => $user ? NotificationController::todayTaskCount() : 0,
+            ]);
         });
     }
 }

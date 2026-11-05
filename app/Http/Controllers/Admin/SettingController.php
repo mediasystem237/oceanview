@@ -42,7 +42,14 @@ class SettingController extends Controller
             'house_rules' => ['nullable', 'string', 'max:20000'],
             'payment_instructions' => ['nullable', 'string', 'max:20000'],
             'deposit_percentage' => ['nullable', 'integer', 'min:0', 'max:100'],
-        ]);
+            'usd_rate' => ['nullable', 'numeric', 'min:100', 'max:2000'],
+        ], [], ['usd_rate' => 'taux du dollar']);
+
+        // The date shown to visitors next to the dollar amounts follows each change of rate.
+        $newRate = isset($validated['usd_rate']) ? round((float) $validated['usd_rate'], 4) : null;
+        if ($newRate !== ($settings->usd_rate !== null ? round((float) $settings->usd_rate, 4) : null)) {
+            $validated['usd_rate_updated_at'] = $newRate ? today() : null;
+        }
 
         foreach (['cancellation_policy', 'house_rules', 'payment_instructions'] as $field) {
             $clean = filled($validated[$field] ?? null) ? Purifier::clean($validated[$field], 'rich_text') : null;

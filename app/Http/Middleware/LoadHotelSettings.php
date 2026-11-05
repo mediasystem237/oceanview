@@ -36,6 +36,8 @@ class LoadHotelSettings
                     'hotel.house_rules' => $settings->house_rules,
                     'hotel.payment_instructions' => $settings->payment_instructions,
                     'hotel.deposit_percentage' => $settings->deposit_percentage,
+                    'hotel.usd_rate' => $settings->usd_rate,
+                    'hotel.usd_rate_updated_at' => $settings->usd_rate_updated_at?->toDateString(),
                     'mail.admin_address' => $settings->admin_notification_email ?: config('mail.admin_address'),
                 ]);
             }

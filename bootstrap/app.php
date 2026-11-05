@@ -27,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\SecurityHeaders::class,
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\LoadHotelSettings::class,
+            \App\Http\Middleware\SetCurrency::class,
             \App\Http\Middleware\EnsureAccountIsActive::class,
         ]);
     })

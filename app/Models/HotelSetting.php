@@ -26,11 +26,15 @@ class HotelSetting extends Model
         'long_stay_discount',
         'monthly_stay_nights',
         'monthly_stay_discount',
+        'usd_rate',
+        'usd_rate_updated_at',
     ];
 
     protected $casts = [
         'services' => 'array',
         'hero_images' => 'array',
+        'usd_rate' => 'decimal:4',
+        'usd_rate_updated_at' => 'date',
     ];
 
     /**

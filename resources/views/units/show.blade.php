@@ -144,8 +144,7 @@
                         @if($unit->price_per_night)
                             <p class="text-sm text-base-content/60">
                                 {{ __('à partir de') }}
-                                <span class="text-2xl font-bold text-primary">{{ number_format($unit->price_per_night, 0, ',', ' ') }} FCFA</span>
-                                / {{ __('nuit') }}
+                                <x-price :amount="$unit->price_per_night" :suffix="'/ '.__('nuit')" class="text-2xl font-bold text-primary" />
                             </p>
                         @endif
 
@@ -190,6 +189,7 @@
                                     <div class="flex justify-between gap-2 font-semibold text-base border-t border-base-300 pt-2">
                                         <span>{{ __('Total') }}</span><span x-text="quote.total ?? @js(__('Sur demande'))"></span>
                                     </div>
+                                    <p class="text-xs text-base-content/60 text-right" x-show="quote.total_alt" x-text="quote.total_alt" :title="quote.currency_note"></p>
                                     <p class="text-xs text-base-content/60" x-show="quote.deposit">{{ __('Acompte à la confirmation :') }} <span x-text="quote.deposit"></span></p>
                                     <p class="text-xs text-warning" x-show="! quote.meets_min_nights" x-text="@js(__('Séjour minimum pour ces dates :')) + ' ' + quote.min_nights + ' ' + @js(__('nuit(s)'))"></p>
                                     <p class="text-xs text-error" x-show="! quote.available">{{ __('Ces dates ne sont plus disponibles.') }}</p>

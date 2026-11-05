@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\BookingRequestController as AdminBookingRequestCo
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GuestController;
 use App\Http\Controllers\Admin\LoginEventController;
+use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UnitController as AdminUnitController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
@@ -101,6 +102,11 @@ Route::middleware(['auth', 'idle'])->prefix('admin')->name('admin.')->group(func
     Route::get('/rapports/{report}/export/{format}', [ReportController::class, 'export'])->name('reports.export');
 
     Route::get('/disponibilites', [AvailabilityController::class, 'index'])->name('availability');
+
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/resume', [NotificationController::class, 'summary'])->name('notifications.summary');
+    Route::post('/notifications/tout-lire', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+    Route::get('/notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
 
     Route::get('/clients', [GuestController::class, 'index'])->name('guests.index');
     Route::get('/clients/{guest}', [GuestController::class, 'show'])->name('guests.show');

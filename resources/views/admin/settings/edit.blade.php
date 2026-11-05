@@ -6,6 +6,7 @@
             'banniere' => 'Bannière d\'accueil',
             'services' => 'Services',
             'reservations' => 'Réservations et acompte',
+            'devises' => 'Devises (visiteurs étrangers)',
             'conditions' => 'Conditions et règlement',
             'paiement' => 'Instructions de paiement',
         ];
@@ -194,6 +195,36 @@
                                 <span class="text-base-content/60">% du séjour</span>
                             </label>
                             <x-input-error :messages="$errors->get('deposit_percentage')" />
+                        </fieldset>
+                    </div>
+                </div>
+            </section>
+
+            <section id="devises" class="card bg-base-100 border border-base-300 scroll-mt-24">
+                <div class="card-body grid xl:grid-cols-[18rem_minmax(0,1fr)] gap-x-10 gap-y-4">
+                    <div>
+                        <h3 class="font-semibold text-base">Devises (visiteurs étrangers)</h3>
+                        <p class="text-sm text-base-content/60 mt-1">Les prix restent fixés et payés en FCFA. Le visiteur peut afficher l'équivalent en euros ou en dollars avec le sélecteur du site.</p>
+                    </div>
+                    <div class="grid md:grid-cols-2 gap-x-6 gap-y-2 min-w-0">
+                        <fieldset class="fieldset">
+                            <legend class="fieldset-legend">Euro</legend>
+                            <div class="input w-full bg-base-200 text-base-content/70">1 € = 655,957 FCFA</div>
+                            <p class="label whitespace-normal">Parité fixe et officielle du franc CFA : les montants en euros sont exacts, rien à régler.</p>
+                        </fieldset>
+                        <fieldset class="fieldset">
+                            <x-input-label for="usd_rate" value="Dollar américain" />
+                            <label class="input w-full">
+                                <span class="text-base-content/60">1 $ =</span>
+                                <input id="usd_rate" name="usd_rate" type="number" min="100" max="2000" step="0.01" value="{{ old('usd_rate', $settings->usd_rate !== null ? rtrim(rtrim((string) $settings->usd_rate, '0'), '.') : '') }}" placeholder="ex. 600">
+                                <span class="text-base-content/60">FCFA</span>
+                            </label>
+                            <p class="label whitespace-normal">
+                                Le dollar varie : mettez ce taux à jour régulièrement (celui de votre banque ou de votre opérateur Mobile Money).
+                                @if($settings->usd_rate_updated_at) Dernière mise à jour : {{ $settings->usd_rate_updated_at->format('d/m/Y') }}. @endif
+                                Laissez vide pour ne pas proposer les dollars.
+                            </p>
+                            <x-input-error :messages="$errors->get('usd_rate')" />
                         </fieldset>
                     </div>
                 </div>

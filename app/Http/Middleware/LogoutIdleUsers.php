@@ -40,7 +40,10 @@ class LogoutIdleUsers
                 : redirect()->guest(route('login'))->with('status', $message);
         }
 
-        $request->session()->put(self::KEY, now()->timestamp);
+        // The bell polls every minute: that is not user activity, it must not keep the session alive.
+        if (! $request->routeIs('admin.notifications.summary')) {
+            $request->session()->put(self::KEY, now()->timestamp);
+        }
 
         return $next($request);
     }

@@ -3,6 +3,9 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\LoginEvent;
+use App\Notifications\ExtranetNotification;
+use App\Notifications\LoginLockoutNotification;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -85,7 +88,13 @@ class LoginRequest extends FormRequest
         }
 
         event(new Lockout($this));
-        LoginEvent::record(LoginEvent::LOCKOUT, $this, email: $this->string('email')->lower()->value());
+        $email = $this->string('email')->lower()->value();
+        LoginEvent::record(LoginEvent::LOCKOUT, $this, email: $email);
+
+        // Warn the managers once per lockout, not on every blocked attempt.
+        if (Cache::add('lockout-notified:'.$this->throttleKey(), true, now()->addMinutes(15))) {
+            ExtranetNotification::dispatchToTeam(new LoginLockoutNotification($email, $this->ip()), managersOnly: true);
+        }
 
         $seconds = RateLimiter::availableIn($this->throttleKey());
 

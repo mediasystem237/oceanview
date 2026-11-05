@@ -8,6 +8,8 @@ use App\Mail\BookingReceivedMail;
 use App\Mail\NewBookingRequestMail;
 use App\Models\BookingRequest;
 use App\Models\Unit;
+use App\Notifications\ExtranetNotification;
+use App\Notifications\NewBookingRequestNotification;
 use App\Services\AvailabilitySearch;
 use App\Services\ReservationService;
 use Illuminate\Http\Request;
@@ -41,6 +43,7 @@ class BookingRequestController extends Controller
         // The request is saved: a mail failure must never lose it or show an error page.
         $this->sendQuietly(config('mail.admin_address'), new NewBookingRequestMail($bookingRequest), $bookingRequest);
         $this->sendQuietly($bookingRequest->email, new BookingReceivedMail($bookingRequest), $bookingRequest);
+        ExtranetNotification::dispatchToTeam(new NewBookingRequestNotification($bookingRequest->load('unit', 'guest.bookingRequests')));
 
         return redirect()
             ->route('booking-requests.thank-you')

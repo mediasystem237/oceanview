@@ -82,6 +82,7 @@
                     </div>
 
                     <div class="navbar-end gap-2">
+                        <x-currency-switcher class="hidden md:inline-flex" />
                         <x-language-switcher />
                         <a href="{{ route('units.index') }}" class="btn btn-accent btn-sm sm:btn-md">{{ __('Réserver') }}</a>
                     </div>
@@ -151,6 +152,7 @@
                     <li><a href="{{ route('about') }}">{{ __('À propos') }}</a></li>
                     <li><a href="{{ route('contact.create') }}">{{ __('Contact') }}</a></li>
                     <li class="mt-4"><x-language-switcher class="justify-start" /></li>
+                    <li class="mt-2"><x-currency-switcher class="justify-start" /></li>
                 </ul>
             </div>
         </div>
