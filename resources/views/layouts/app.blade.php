@@ -143,7 +143,7 @@
                 </header>
 
                 <div class="flex flex-1">
-                    <aside class="hidden lg:block w-64 shrink-0 bg-base-100 border-r border-base-300 sticky top-14 h-[calc(100dvh-3.5rem)]">
+                    <aside class="hidden lg:block w-64 shrink-0 bg-neutral text-neutral-content sticky top-14 h-[calc(100dvh-3.5rem)]">
                         @include('layouts.navigation')
                     </aside>
 
@@ -171,7 +171,7 @@
 
             <div class="drawer-side z-50 lg:hidden">
                 <label for="admin-drawer" aria-label="Fermer le menu" class="drawer-overlay"></label>
-                <aside class="w-72 min-h-full bg-base-100">
+                <aside class="w-72 min-h-full bg-neutral text-neutral-content">
                     @include('layouts.navigation')
                 </aside>
             </div>
