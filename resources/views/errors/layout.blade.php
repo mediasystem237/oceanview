@@ -12,7 +12,7 @@
     <link rel="icon" href="{{ asset('images/logo.jpg') }}">
     {{-- Self-contained styles: error pages must render even when assets, the database or the build are unavailable. --}}
     <style>
-        :root { --ocean: #17409a; --accent: #0b7f95; --sand: #fbfdff; --ink: #12263f; }
+        :root { --ocean: #0a2ea8; --accent: #1a66e8; --sand: #fbfdff; --ink: #0b1f3d; }
         * { box-sizing: border-box; }
         body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
                font-family: Figtree, ui-sans-serif, system-ui, sans-serif; background: var(--sand); color: var(--ink); }
