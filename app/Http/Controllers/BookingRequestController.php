@@ -43,7 +43,7 @@ class BookingRequestController extends Controller
         // The request is saved: a mail failure must never lose it or show an error page.
         $this->sendQuietly(config('mail.admin_address'), new NewBookingRequestMail($bookingRequest), $bookingRequest);
         $this->sendQuietly($bookingRequest->email, new BookingReceivedMail($bookingRequest), $bookingRequest);
-        ExtranetNotification::dispatchToTeam(new NewBookingRequestNotification($bookingRequest->load('unit', 'guest.bookingRequests')));
+        ExtranetNotification::dispatchToTeam(fn () => new NewBookingRequestNotification($bookingRequest->load('unit', 'guest.bookingRequests')));
 
         return redirect()
             ->route('booking-requests.thank-you')

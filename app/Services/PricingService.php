@@ -117,7 +117,7 @@ class PricingService
     /** @return array{0: float, 1: ?array{nights: int, percent: int}} */
     private function longStayDiscount(float $subtotal, int $nights): array
     {
-        $settings = HotelSetting::query()->first();
+        $settings = HotelSetting::cached();
         if (! $settings) {
             return [0.0, null];
         }

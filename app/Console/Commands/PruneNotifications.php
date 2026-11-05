@@ -16,7 +16,7 @@ class PruneNotifications extends Command
     {
         $deleted = DB::table('notifications')
             ->whereNotNull('read_at')
-            ->where('created_at', '<', now()->subDays((int) $this->option('days')))
+            ->where('read_at', '<', now()->subDays((int) $this->option('days')))
             ->delete();
 
         $this->info($deleted.' notification(s) supprimée(s).');

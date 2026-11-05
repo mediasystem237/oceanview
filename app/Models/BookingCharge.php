@@ -25,7 +25,7 @@ class BookingCharge extends Model
         'quantity' => 'integer',
         'unit_price' => 'decimal:2',
         'amount' => 'decimal:2',
-        'charged_on' => 'date',
+        'charged_on' => 'date:Y-m-d',
     ];
 
     protected static function booted(): void

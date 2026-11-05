@@ -3,6 +3,7 @@
 namespace App\Reports;
 
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
@@ -43,10 +44,29 @@ class ExcelExporter
 
         $spreadsheet->setActiveSheetIndex(0);
 
-        $path = tempnam(sys_get_temp_dir(), 'report').'.xlsx';
+        $base = tempnam(sys_get_temp_dir(), 'report');
+        $path = $base.'.xlsx';
         (new Xlsx($spreadsheet))->save($path);
+        @unlink($base);
 
         return $path;
+    }
+
+    /**
+     * Names, messages and cancellation reasons come from public forms. A text starting with = + - @ would be
+     * read by Excel as a formula (HYPERLINK, DDE...): store those cells explicitly as plain strings.
+     *
+     * @param  array<int, array<int, mixed>>  $rows
+     */
+    private function neutraliseFormulas(Worksheet $sheet, array $rows): void
+    {
+        foreach (array_values($rows) as $rowIndex => $row) {
+            foreach (array_values($row) as $columnIndex => $value) {
+                if (is_string($value) && preg_match('/^[=+\-@\t\r]/', $value)) {
+                    $sheet->setCellValueExplicit([$columnIndex + 1, $rowIndex + 2], $value, DataType::TYPE_STRING);
+                }
+            }
+        }
     }
 
     private function addTableSheet(Worksheet $sheet, array $table): void
@@ -63,6 +83,7 @@ class ExcelExporter
 
         if ($table['rows'] !== []) {
             $sheet->fromArray($table['rows'], null, 'A2', true);
+            $this->neutraliseFormulas($sheet, $table['rows']);
         }
 
         $lastRow = max(2, count($table['rows']) + 1);

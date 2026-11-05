@@ -20,7 +20,7 @@ class BookingChargeController extends Controller
             'category' => ['required', Rule::in(array_keys(config('reservations.charge_categories')))],
             'description' => ['required', 'string', 'max:255'],
             'quantity' => ['required', 'integer', 'min:1', 'max:999'],
-            'unit_price' => ['required', 'numeric', 'min:1'],
+            'unit_price' => ['required', 'numeric', 'decimal:0,2', 'min:1', 'max:9999999'],
             'charged_on' => ['required', 'date', 'before_or_equal:today'],
         ], [], [
             'unit_price' => 'prix unitaire',

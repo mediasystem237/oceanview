@@ -58,19 +58,33 @@ class Guest extends Model
             ?? ($email ? self::where('email_normalized', $email)->first() : null);
     }
 
-    /** Attach a reservation to its guest file, creating it if needed; latest contact details win. */
+    /**
+     * Attach a reservation to its guest file, creating it if needed.
+     *
+     * Staff entries and later staff edits keep the latest contact details. A brand-new request from the
+     * public website is unverified: it may only fill the blanks of an existing file, never replace data
+     * the staff already trust (anyone can type someone else's phone number).
+     */
     public static function attach(BookingRequest $booking): self
     {
-        $guest = self::findMatching($booking->phone, $booking->email) ?? new self();
+        $existing = self::findMatching($booking->phone, $booking->email);
 
-        $guest->fill(array_filter([
+        $details = array_filter([
             'name' => $booking->name,
             'phone' => $booking->phone,
             'email' => $booking->email,
             'nationality' => $booking->guest_nationality,
             'id_type' => $booking->guest_id_type,
             'id_number' => $booking->guest_id_number,
-        ], fn ($value) => filled($value)))->save();
+        ], fn ($value) => filled($value));
+
+        $untrusted = $existing && ! $booking->exists && $booking->source === BookingRequest::SOURCE_WEBSITE;
+        if ($untrusted) {
+            $details = array_filter($details, fn ($value, $key) => blank($existing->{$key}), ARRAY_FILTER_USE_BOTH);
+        }
+
+        $guest = $existing ?? new self();
+        $guest->fill($details)->save();
 
         return $guest;
     }

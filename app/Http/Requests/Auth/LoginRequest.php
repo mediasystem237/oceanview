@@ -77,6 +77,21 @@ class LoginRequest extends FormRequest
     }
 
     /**
+     * Warn the managers once per IP and per 15 minutes (not per email, which an attacker can rotate).
+     * Whatever happens here, the login page must keep answering normally.
+     */
+    private function warnManagersOfLockout(string $email): void
+    {
+        try {
+            if (Cache::add('lockout-notified-ip:'.($this->ip() ?? 'unknown'), true, now()->addMinutes(15))) {
+                ExtranetNotification::dispatchToTeam(fn () => new LoginLockoutNotification($email, $this->ip()), managersOnly: true);
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Lockout notification failed', ['error' => $e->getMessage()]);
+        }
+    }
+
+    /**
      * Ensure the login request is not rate limited.
      *
      * @throws ValidationException
@@ -91,10 +106,7 @@ class LoginRequest extends FormRequest
         $email = $this->string('email')->lower()->value();
         LoginEvent::record(LoginEvent::LOCKOUT, $this, email: $email);
 
-        // Warn the managers once per lockout, not on every blocked attempt.
-        if (Cache::add('lockout-notified:'.$this->throttleKey(), true, now()->addMinutes(15))) {
-            ExtranetNotification::dispatchToTeam(new LoginLockoutNotification($email, $this->ip()), managersOnly: true);
-        }
+        $this->warnManagersOfLockout($email);
 
         $seconds = RateLimiter::availableIn($this->throttleKey());
 

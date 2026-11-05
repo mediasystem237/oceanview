@@ -34,7 +34,7 @@ class HotelSetting extends Model
         'services' => 'array',
         'hero_images' => 'array',
         'usd_rate' => 'decimal:4',
-        'usd_rate_updated_at' => 'date',
+        'usd_rate_updated_at' => 'date:Y-m-d',
     ];
 
     /**
@@ -51,6 +51,19 @@ class HotelSetting extends Model
             fn ($file) => asset('images/gallery/'.$file),
             config('hotel.default_hero_images'),
         );
+    }
+
+    /** The settings row, read once per request / queued job (null on a fresh install without the table). */
+    public static function cached(): ?self
+    {
+        return app('hotel.settings');
+    }
+
+    protected static function booted(): void
+    {
+        $forget = fn () => app()->forgetInstance('hotel.settings');
+        static::saved($forget);
+        static::deleted($forget);
     }
 
     /**

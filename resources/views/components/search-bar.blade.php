@@ -4,7 +4,7 @@
       x-data="dateRangePicker({ checkIn: @js($checkIn), checkOut: @js($checkOut), popover: true, labels: @js(['unavailable' => __('indisponible'), 'arrival' => __('arrivée'), 'departure' => __('départ')]) })"
       @keydown.escape.window="open = false"
       @click.outside="open = false"
-      {{ $attributes->merge(['class' => 'relative w-full rounded-2xl bg-base-100/95 backdrop-blur shadow-xl ring-1 ring-base-300/60 p-2 text-base-content']) }}>
+      {{ $attributes->merge(['class' => 'relative z-30 w-full rounded-2xl bg-base-100/95 backdrop-blur shadow-xl ring-1 ring-base-300/60 p-2 text-base-content']) }}>
     <input type="hidden" name="arrivee" :value="checkIn">
     <input type="hidden" name="depart" :value="checkOut">
 

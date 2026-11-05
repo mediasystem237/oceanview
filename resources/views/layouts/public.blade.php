@@ -92,6 +92,10 @@
                     {{ $slot }}
                 </main>
 
+                @if($currencyNote = \App\Support\Currency::note())
+                    <p class="max-w-7xl mx-auto px-6 pt-8 text-xs text-base-content/60" role="note">{{ $currencyNote }}</p>
+                @endif
+
                 <footer class="bg-neutral text-neutral-content mt-16">
                     <div class="max-w-7xl mx-auto px-6 py-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
                         <div>

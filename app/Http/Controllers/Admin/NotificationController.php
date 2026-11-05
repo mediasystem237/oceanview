@@ -46,8 +46,8 @@ class NotificationController extends Controller
 
         $url = $notification->data['url'] ?? route('admin.dashboard');
 
-        // Stored URLs are relative paths of this site; anything else falls back to the dashboard.
-        return redirect(str_starts_with($url, '/') && ! str_starts_with($url, '//') ? $url : route('admin.dashboard'));
+        // Stored URLs are relative paths of this site ("/x", never "//x" or "/\x", which browsers read as another host).
+        return redirect(preg_match('#^/(?![/\\\\])#', $url) && ! str_contains($url, '\\') ? $url : route('admin.dashboard'));
     }
 
     public function markAllRead(Request $request)
@@ -60,13 +60,13 @@ class NotificationController extends Controller
     /**
      * Same number as count(todayTasks()) but in 3 cheap COUNT queries: used for the badge on every admin page.
      */
-    public static function todayTaskCount(): int
+    public static function todayTaskCount(?int $pending = null): int
     {
         $today = today()->toDateString();
 
-        return BookingRequest::where('status', BookingRequest::STATUS_CONFIRMED)->whereDate('check_in', $today)->count()
-            + BookingRequest::where('status', BookingRequest::STATUS_CHECKED_IN)->whereDate('check_out', '<=', $today)->count()
-            + (BookingRequest::where('status', BookingRequest::STATUS_PENDING)->exists() ? 1 : 0);
+        return BookingRequest::where('status', BookingRequest::STATUS_CONFIRMED)->where('check_in', $today)->count()
+            + BookingRequest::where('status', BookingRequest::STATUS_CHECKED_IN)->where('check_out', '<=', $today)->count()
+            + (($pending ?? BookingRequest::where('status', BookingRequest::STATUS_PENDING)->count()) > 0 ? 1 : 0);
     }
 
     /**
@@ -78,8 +78,8 @@ class NotificationController extends Controller
     {
         $today = today()->toDateString();
 
-        $arrivals = BookingRequest::where('status', BookingRequest::STATUS_CONFIRMED)->whereDate('check_in', $today)->get();
-        $departures = BookingRequest::where('status', BookingRequest::STATUS_CHECKED_IN)->whereDate('check_out', '<=', $today)->with('payments')->get();
+        $arrivals = BookingRequest::where('status', BookingRequest::STATUS_CONFIRMED)->where('check_in', $today)->get();
+        $departures = BookingRequest::where('status', BookingRequest::STATUS_CHECKED_IN)->where('check_out', '<=', $today)->with('payments')->get();
         $pending = BookingRequest::where('status', BookingRequest::STATUS_PENDING)->count();
 
         $tasks = [];

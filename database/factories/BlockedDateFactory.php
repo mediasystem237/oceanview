@@ -16,8 +16,8 @@ class BlockedDateFactory extends Factory
 
         return [
             'unit_id' => Unit::factory(),
-            'start_date' => $start,
-            'end_date' => (clone $start)->modify('+2 days'),
+            'start_date' => $start->format('Y-m-d'),
+            'end_date' => (clone $start)->modify('+2 days')->format('Y-m-d'),
             'reason' => $this->faker->optional()->sentence(3),
         ];
     }

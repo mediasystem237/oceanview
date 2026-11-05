@@ -9,6 +9,7 @@ use App\Models\Unit;
 use App\Services\PricingService;
 use App\Services\ReservationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class BookingRequestController extends Controller
@@ -38,26 +39,14 @@ class BookingRequestController extends Controller
                     ->orWhere('email', 'like', "%{$term}%")
                     ->orWhere('phone', 'like', "%{$term}%"));
             })
+            ->when($filters['payment'] ?? null, fn ($q, $payment) => $q->wherePaymentStatus($payment))
             ->latest()
-            ->get();
-
-        // Payment status is computed from payments, so it is filtered after loading.
-        if ($payment = $filters['payment'] ?? null) {
-            $bookingRequests = $bookingRequests->filter(fn (BookingRequest $b) => $b->paymentStatus() === $payment)->values();
-        }
-
-        $perPage = 25;
-        $page = max(1, (int) $request->query('page', 1));
-        $paginated = new \Illuminate\Pagination\LengthAwarePaginator(
-            $bookingRequests->forPage($page, $perPage),
-            $bookingRequests->count(),
-            $perPage,
-            $page,
-            ['path' => $request->url(), 'query' => $request->query()],
-        );
+            ->latest('id')
+            ->paginate(25)
+            ->withQueryString();
 
         return view('admin.booking-requests.index', [
-            'bookingRequests' => $paginated,
+            'bookingRequests' => $bookingRequests,
             'filters' => $filters,
             'status' => $filters['status'] ?? null,
             'units' => Unit::orderBy('type')->get(),
@@ -137,12 +126,7 @@ class BookingRequestController extends Controller
             || $data['check_in'] !== $bookingRequest->check_in->toDateString()
             || $data['check_out'] !== $bookingRequest->check_out->toDateString();
 
-        if ($datesChanged && in_array($bookingRequest->status, BookingRequest::BLOCKING_STATUSES, true)) {
-            $unit = Unit::findOrFail($data['unit_id']);
-            if (! $unit->isAvailable($data['check_in'], $data['check_out'], $bookingRequest->id)) {
-                return back()->withInput()->with('error', 'Ces dates ne sont pas disponibles pour cet hébergement.');
-            }
-        }
+        $checkAvailability = $datesChanged && in_array($bookingRequest->status, BookingRequest::BLOCKING_STATUSES, true);
 
         // Re-price when the stay changes, unless the manager typed a different amount by hand.
         $amountUntouched = ! array_key_exists('total_amount', $data)
@@ -158,14 +142,30 @@ class BookingRequestController extends Controller
             unset($data['discount_amount']);
         }
 
-        $bookingRequest->update($data);
+        $saved = DB::transaction(function () use ($checkAvailability, $data, $bookingRequest, $request) {
+            // The unit row is locked so the availability check and the write cannot interleave with another request.
+            if ($checkAvailability) {
+                $unit = Unit::whereKey($data['unit_id'])->lockForUpdate()->firstOrFail();
+                if (! $unit->isAvailable($data['check_in'], $data['check_out'], $bookingRequest->id)) {
+                    return false;
+                }
+            }
 
-        $bookingRequest->statusChanges()->create([
-            'from_status' => $bookingRequest->status,
-            'to_status' => $bookingRequest->status,
-            'user_id' => $request->user()->id,
-            'note' => 'Réservation modifiée',
-        ]);
+            $bookingRequest->update($data);
+
+            $bookingRequest->statusChanges()->create([
+                'from_status' => $bookingRequest->status,
+                'to_status' => $bookingRequest->status,
+                'user_id' => $request->user()->id,
+                'note' => 'Réservation modifiée',
+            ]);
+
+            return true;
+        });
+
+        if (! $saved) {
+            return back()->withInput()->with('error', 'Ces dates ne sont pas disponibles pour cet hébergement.');
+        }
 
         return redirect()->route('admin.booking-requests.show', $bookingRequest)->with('status', 'Réservation mise à jour.');
     }
@@ -216,9 +216,9 @@ class BookingRequestController extends Controller
             'guest_id_number' => ['nullable', 'string', 'max:100'],
             'message' => ['nullable', 'string', 'max:2000'],
             'source' => ['required', Rule::in(array_keys(config('reservations.sources')))],
-            'total_amount' => ['nullable', 'numeric', 'min:0'],
-            'discount_amount' => ['nullable', 'numeric', 'min:0'],
-            'deposit_amount' => ['nullable', 'numeric', 'min:0'],
+            'total_amount' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:999999999'],
+            'discount_amount' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:999999999'],
+            'deposit_amount' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:999999999'],
         ];
 
         if ($creating) {

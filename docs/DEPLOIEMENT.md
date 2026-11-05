@@ -80,3 +80,12 @@ php artisan migrate --force
 php artisan config:cache && php artisan route:cache && php artisan view:cache
 php artisan up
 ```
+
+## 8. Mise à jour du 5 novembre 2026 (notifications, devises, intégrité)
+
+- [ ] `php artisan migrate` : 3 migrations (table `notifications`, taux du dollar dans `hotel_settings`, index de recherche sur `booking_requests` et `blocked_dates`). Sans la table `notifications`, la cloche reste vide et l'envoi échoue en silence (une ligne dans `storage/logs`).
+- [ ] `.env` : `APP_TIMEZONE=Africa/Douala`. Les dates et heures déjà enregistrées (stockées en UTC) s'afficheront avec +1 h : c'est l'heure réelle.
+- [ ] La purge des notifications lues (`notifications:prune`, 90 jours) passe par le cron existant `schedule:run` : rien à ajouter.
+- [ ] Paramètres › taux du dollar : le saisir pour activer l'affichage en dollars (indicatif, avec sa date). L'euro utilise la parité fixe 1 € = 655,957 FCFA.
+- [ ] `TRUSTED_PROXIES` : préférer la liste des IP du proxy à `*` quand le serveur n'est pas exclusivement joignable via ce proxy ; avec `*` et un accès direct, un visiteur peut falsifier `X-Forwarded-For` et contourner les limites de tentatives.
+- [ ] Les montants en euros et dollars sont affichés seulement sur le site public (liste, fiche hébergement, recherche) ; les emails, factures, reçus et la page « Ma réservation » restent en FCFA.

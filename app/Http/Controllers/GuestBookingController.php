@@ -76,7 +76,7 @@ class GuestBookingController extends Controller
         } catch (\Throwable $e) {
             Log::warning('Guest cancellation email to manager failed', ['booking' => $booking->id, 'error' => $e->getMessage()]);
         }
-        ExtranetNotification::dispatchToTeam(new GuestCancelledNotification($booking->fresh(['unit', 'payments'])));
+        ExtranetNotification::dispatchToTeam(fn () => new GuestCancelledNotification($booking->fresh(['unit', 'payments'])));
 
         return redirect()->to($booking->guestUrl())->with('status', __('Votre réservation a été annulée. Un email de confirmation vous a été envoyé.'));
     }

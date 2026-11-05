@@ -17,8 +17,8 @@ class BookingRequestFactory extends Factory
 
         return [
             'unit_id' => Unit::factory(),
-            'check_in' => $checkIn,
-            'check_out' => (clone $checkIn)->modify('+'.$nights.' days'),
+            'check_in' => $checkIn->format('Y-m-d'),
+            'check_out' => (clone $checkIn)->modify('+'.$nights.' days')->format('Y-m-d'),
             'guests' => $this->faker->numberBetween(1, 3),
             'name' => $this->faker->name(),
             'email' => $this->faker->safeEmail(),
@@ -41,8 +41,8 @@ class BookingRequestFactory extends Factory
     public function stay(int $startOffset, int $endOffset): static
     {
         return $this->state(fn () => [
-            'check_in' => now()->startOfDay()->addDays($startOffset),
-            'check_out' => now()->startOfDay()->addDays($endOffset),
+            'check_in' => now()->startOfDay()->addDays($startOffset)->toDateString(),
+            'check_out' => now()->startOfDay()->addDays($endOffset)->toDateString(),
         ]);
     }
 }

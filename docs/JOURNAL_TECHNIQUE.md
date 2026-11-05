@@ -185,3 +185,49 @@ Chaque réservation est rattachée à une fiche `guests` dans l'événement `sav
 **Autres choix** : journal des connexions écrit explicitement dans `LoginRequest` (pas via l'événement `Login`, qui se déclenche aussi pour un compte désactivé qu'on déconnecte aussitôt) ; « Se souvenir de moi » supprimé, sinon le cookie de reconnexion contourne la déconnexion après inactivité ; `Cache-Control: no-store` sur l'extranet et la page client signée.
 
 **Leçon réutilisable** : avant d'activer une CSP, inventorier les `on*=` et `<script>` inline et les verrouiller par un test ; activer d'abord en `Report-Only`.
+
+## 2026-11-05 — Le calendrier de recherche passait sous les cartes d'hébergements
+
+**Symptôme** : page Hébergements, le calendrier ouvert depuis la barre de recherche s'affichait derrière (en dessous de) la grille des hébergements.
+
+**Cause racine** : la barre de recherche porte `.fade-up` (animation `both` avec `transform`). Un élément transformé crée son propre contexte d'empilement, et les cartes de la section suivante (aussi en `.fade-up`) sont peintes après lui : elles recouvrent la fenêtre `z-40` du calendrier, qui n'a de `z-index` qu'à l'intérieur de son parent.
+
+**Correctif** : `z-30` sur le formulaire `search-bar` lui-même (il reste `relative`), pour qu'il passe au-dessus des blocs suivants dans le contexte de la page.
+
+**Leçon réutilisable** : une popup (calendrier, menu) dont le parent a `transform`, `opacity < 1`, `filter` ou `backdrop-blur` est enfermée dans le contexte d'empilement de ce parent. Mettre le `z-index` sur le parent, pas seulement sur la popup.
+
+## 2026-11-05 — Double réservation : vérifier la disponibilité dans la transaction, avec un verrou
+
+**Symptôme (relecture)** : `Unit::isAvailable()` était appelée avant `DB::transaction`, sans verrou. Deux demandes simultanées sur les mêmes dates passaient toutes les deux ; deux gestionnaires qui confirmaient deux demandes en attente chevauchantes aussi ; un double-clic sur « Confirmer » envoyait deux emails et écrivait deux lignes d'historique.
+
+**Correctif** : la ligne de l'hébergement est verrouillée (`lockForUpdate`) dans la transaction, puis la disponibilité est revérifiée avant d'écrire (`ReservationService::create`, `transition`, `Admin\BookingRequestController::updateDetails`). Pour `transition`, l'hébergement puis la réservation sont verrouillés (toujours dans cet ordre, pour éviter un interblocage) et la réservation est relue avant `canTransitionTo` : le deuxième clic voit le statut réel et est refusé. Même principe pour le remboursement (réservation verrouillée avant de comparer au montant encaissé).
+
+**Leçon réutilisable** : « vérifier puis écrire » n'est sûr que dans une transaction qui verrouille la ligne partagée. SQLite (tests) ignore `lockForUpdate` : les tests prouvent la logique, pas la concurrence ; c'est MySQL qui verrouille en production.
+
+## 2026-11-05 — SQLite et MySQL ne comparent pas les dates de la même façon
+
+**Symptôme** : un test « arrivée le jour du départ du client précédent » échouait uniquement sous SQLite.
+
+**Cause racine** : un cast `date` écrit `2027-03-13 00:00:00`. MySQL tronque dans une colonne `date`, SQLite garde le texte, et `'2027-03-13 00:00:00' > '2027-03-13'` est vrai : le séjour voisin paraissait chevaucher. Avec un cast `date:Y-m-d`, une chaîne assignée reste `Y-m-d`, mais un objet Carbon est quand même écrit avec l'heure : les fabriques de test doivent donc fournir `->toDateString()`.
+
+**Correctif** : casts `date:Y-m-d` sur les colonnes de date, fabriques de test en chaînes `Y-m-d`, test de séjours adjacents au niveau SQL.
+
+**Leçon réutilisable** : une colonne `date` doit recevoir une chaîne `Y-m-d`. Quand les tests tournent sur un autre moteur que la production, ajouter un test aux frontières (jour d'arrivée = jour de départ).
+
+## 2026-11-05 — Sécurité : durcissements issus de la revue
+
+- **Excel** : un nom saisi sur le formulaire public commençant par `=`, `+`, `-` ou `@` est lu comme une formule par Excel. Ces cellules sont écrites explicitement en texte (`ExcelExporter::neutraliseFormulas`).
+- **Fiche client** : une demande du site ne peut plus écraser une fiche existante (n'importe qui peut taper le téléphone d'un autre). Elle ne comble que les champs vides ; les saisies et modifications du personnel gardent « dernières coordonnées gagnantes ».
+- **Mot de passe oublié** : même réponse pour une adresse connue ou inconnue (sinon on devine qui a un compte) et `throttle:5,1`.
+- **Profil** : changer l'adresse email exige le mot de passe actuel (une session laissée ouverte à l'accueil ne suffit plus pour prendre le compte via « mot de passe oublié »).
+- **Notifications** : elles ne doivent jamais casser l'action qui les déclenche. Les arguments (chargements, `fresh()`) sont évalués dans une fermeture protégée, chaque destinataire a son propre `try/catch`, l'alerte de blocage de connexion est limitée à une par IP et par 15 minutes (et non par email, qu'un attaquant change à volonté).
+- **Montants** : `decimal:0,2` et un maximum sur les paiements, extras et totaux (sinon dépassement de la colonne `decimal(12,2)` et erreur 500).
+- **Fuseau horaire** : `Africa/Douala` (UTC+1). En UTC, `today()` restait à la veille entre minuit et 1 h (arrivées du jour, no-show, tâches de la cloche) et le registre de police affichait les heures avec une heure de moins.
+
+**Leçon réutilisable** : tout champ qui finit dans un export tableur est un vecteur de formule ; tout formulaire public qui écrit dans une fiche partagée ne doit pas pouvoir écraser des données de confiance.
+
+## 2026-11-05 — Bonne pratique : listes paginées et soldes calculés en SQL
+
+Les listes de réservations et le tableau de bord chargeaient tout l'historique (avec les paiements) pour filtrer et calculer les soldes en PHP. `BookingRequest::wherePaymentStatus()` et `outstandingSummary()` reproduisent `paymentStatus()` et `balance()` en SQL (sous-requête sur `payments`) ; un test compare les deux résultats sur tous les cas (impayé, partiel, payé, trop-perçu, remboursement, remise, extras, non chiffré). Le même changement a ajouté les index sur `booking_requests` (hébergement + statut + dates, statut + arrivée, statut + départ, création) et `blocked_dates`, et la lecture des paramètres de l'hôtel une seule fois par requête (`HotelSetting::cached()`, liaison `scoped` : un worker de file ne garde jamais d'anciens réglages).
+
+**Leçon réutilisable** : quand une règle métier existe en PHP et en SQL, garder un test de parité entre les deux, sinon elles divergent en silence.

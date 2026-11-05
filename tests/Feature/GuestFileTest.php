@@ -27,12 +27,12 @@ class GuestFileTest extends TestCase
     public function test_reservations_with_the_same_phone_share_one_guest_file(): void
     {
         $first = BookingRequest::factory()->create(['phone' => '+237 655 00 00 00', 'email' => 'a@example.com', 'name' => 'Jean M.']);
-        $second = BookingRequest::factory()->create(['phone' => '655000000', 'email' => '', 'name' => 'Jean Mbarga']);
+        $second = BookingRequest::factory()->create(['phone' => '655000000', 'email' => '', 'name' => 'Jean Mbarga', 'source' => 'phone']);
 
         $this->assertNotNull($first->guest_id);
         $this->assertSame($first->guest_id, $second->guest_id);
         $this->assertSame(1, Guest::count());
-        $this->assertSame('Jean Mbarga', $first->guest->fresh()->name, 'Latest details win.');
+        $this->assertSame('Jean Mbarga', $first->guest->fresh()->name, 'Latest staff-entered details win (a public request never overwrites, see IntegrityTest).');
         $this->assertSame('a@example.com', $first->guest->fresh()->email, 'A missing email does not erase the known one.');
     }
 

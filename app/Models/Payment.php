@@ -26,7 +26,7 @@ class Payment extends Model
 
     protected $casts = [
         'amount' => 'decimal:2',
-        'paid_at' => 'date',
+        'paid_at' => 'date:Y-m-d',
     ];
 
     public function bookingRequest(): BelongsTo

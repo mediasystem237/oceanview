@@ -51,11 +51,17 @@ export default (config) => ({
     },
 
     async readAll() {
-        await fetch(config.readAllUrl, {
-            method: 'POST',
-            headers: { Accept: 'application/json', 'X-CSRF-TOKEN': config.csrf },
-        });
-        this.items = this.items.map((item) => ({ ...item, read: true }));
-        this.unread = 0;
+        try {
+            const response = await fetch(config.readAllUrl, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-CSRF-TOKEN': config.csrf },
+            });
+            if (!response.ok) throw new Error(response.status);
+            this.items = this.items.map((item) => ({ ...item, read: true }));
+            this.unread = 0;
+        } catch {
+            this.error = true; // stale token or server error: show the real state instead of a fake "all read"
+            await this.refresh();
+        }
     },
 });

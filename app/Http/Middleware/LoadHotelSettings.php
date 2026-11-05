@@ -20,7 +20,7 @@ class LoadHotelSettings
     public function handle(Request $request, Closure $next): Response
     {
         try {
-            if (Schema::hasTable('hotel_settings') && $settings = HotelSetting::query()->first()) {
+            if ($settings = HotelSetting::cached()) {
                 config([
                     'hotel.name' => $settings->name,
                     'hotel.tagline' => $settings->tagline,
