@@ -39,7 +39,9 @@
             </div>
             <x-location-card />
         </section>
-
-        <x-partners :partners="$partners" />
     </div>
+
+    <x-slot:before-footer>
+        <x-partners :partners="$partners" />
+    </x-slot:before-footer>
 </x-public-layout>

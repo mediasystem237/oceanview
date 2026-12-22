@@ -93,7 +93,13 @@
                     <p class="max-w-7xl mx-auto px-6 pt-8 text-xs text-base-content/60" role="note">{{ $currencyNote }}</p>
                 @endif
 
-                <footer class="bg-neutral text-neutral-content mt-16">
+                {{-- A page may dock a full-width band against the footer: no gap then --}}
+                @php $docked = isset($beforeFooter) && $beforeFooter->isNotEmpty(); @endphp
+                @if($docked)
+                    {{ $beforeFooter }}
+                @endif
+
+                <footer class="bg-neutral text-neutral-content {{ $docked ? '' : 'mt-16' }}">
                     <div class="max-w-7xl mx-auto px-6 py-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
                         <div>
                             <div class="flex items-center gap-2 mb-3">

@@ -86,5 +86,7 @@
         <a href="{{ route('units.index') }}" class="btn btn-accent btn-lg">{{ __('Voir les disponibilités') }}</a>
     </section>
 
-    <x-partners :partners="$partners" class="max-w-7xl mx-auto px-6 pb-8" />
+    <x-slot:before-footer>
+        <x-partners :partners="$partners" />
+    </x-slot:before-footer>
 </x-public-layout>
