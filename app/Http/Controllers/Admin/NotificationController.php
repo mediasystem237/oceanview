@@ -31,6 +31,8 @@ class NotificationController extends Controller
                 'title' => $n->data['title'] ?? '',
                 'body' => $n->data['body'] ?? '',
                 'url' => route('admin.notifications.open', $n->id),
+                'readUrl' => route('admin.notifications.read', $n->id),
+                'deleteUrl' => route('admin.notifications.destroy', $n->id),
                 'read' => $n->read_at !== null,
                 'ago' => $n->created_at->locale('fr')->diffForHumans(),
             ]),
@@ -55,6 +57,28 @@ class NotificationController extends Controller
         $request->user()->unreadNotifications->markAsRead();
 
         return $request->expectsJson() ? response()->json(['ok' => true]) : back()->with('status', 'Notifications marquées comme lues.');
+    }
+
+    public function markRead(Request $request, string $id)
+    {
+        $request->user()->notifications()->findOrFail($id)->markAsRead();
+
+        return $request->expectsJson() ? response()->json(['ok' => true]) : back();
+    }
+
+    public function destroy(Request $request, string $id)
+    {
+        $request->user()->notifications()->findOrFail($id)->delete();
+
+        return $request->expectsJson() ? response()->json(['ok' => true]) : back()->with('status', 'Notification effacée.');
+    }
+
+    /** Only the current user's own list: the other accounts keep theirs. */
+    public function destroyAll(Request $request)
+    {
+        $request->user()->notifications()->delete();
+
+        return $request->expectsJson() ? response()->json(['ok' => true]) : back()->with('status', 'Notifications effacées.');
     }
 
     /**

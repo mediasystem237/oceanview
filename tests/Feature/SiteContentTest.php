@@ -141,9 +141,9 @@ class SiteContentTest extends TestCase
             'new_about_image' => UploadedFile::fake()->image('h.jpg', 1600, 900),
         ])->assertSessionHasNoErrors();
 
-        $this->get('/?lang=fr')->assertSee('Mon titre')->assertSee('Quad')->assertDontSee('Billard');
+        $this->get('/?lang=fr')->assertSee('Mon titre')->assertDontSee('Quad'); // leisure is on the About page only
         $this->get('/?lang=en')->assertSee('My title')->assertSee('Sous-titre maison');
-        $this->get(route('about'))->assertSee('Bonjour')->assertDontSee('alert(1)', false)
+        $this->get(route('about', ['lang' => 'fr']))->assertSee('Bonjour')->assertSee('Quad')->assertDontSee('Billard')->assertDontSee('alert(1)', false)
             ->assertSee('storage/'.HotelSetting::first()->about_image, false);
     }
 

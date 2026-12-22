@@ -61,7 +61,6 @@
         </section>
     @endif
 
-    <x-hotel-leisure :leisure="config('hotel.leisure')" class="max-w-7xl mx-auto px-6 pb-16" />
 
     @if($units->isNotEmpty())
         <section class="bg-base-200 py-16">

@@ -2,7 +2,7 @@
  * Extranet bell: unread notifications + today's to-dos, refreshed every minute
  * (and when the tab becomes visible again). No websocket needed for a small team.
  *
- * config: { summaryUrl, readAllUrl, csrf, unread, todo }
+ * config: { summaryUrl, readAllUrl, clearUrl, csrf, unread, todo }
  */
 export default (config) => ({
     open: false,
@@ -50,18 +50,35 @@ export default (config) => ({
         }
     },
 
-    async readAll() {
+    readAll() {
+        return this.send(config.readAllUrl, 'POST');
+    },
+
+    markRead(item) {
+        return this.send(item.readUrl, 'POST');
+    },
+
+    remove(item) {
+        return this.send(item.deleteUrl, 'DELETE');
+    },
+
+    clearAll() {
+        if (window.confirm('Effacer toutes vos notifications ?')) return this.send(config.clearUrl, 'DELETE');
+    },
+
+    /** Then reload the list, so the screen shows what the server really holds, success or not. */
+    async send(url, method) {
+        let failed = false;
         try {
-            const response = await fetch(config.readAllUrl, {
-                method: 'POST',
+            const response = await fetch(url, {
+                method,
                 headers: { Accept: 'application/json', 'X-CSRF-TOKEN': config.csrf },
             });
-            if (!response.ok) throw new Error(response.status);
-            this.items = this.items.map((item) => ({ ...item, read: true }));
-            this.unread = 0;
+            failed = !response.ok;
         } catch {
-            this.error = true; // stale token or server error: show the real state instead of a fake "all read"
-            await this.refresh();
+            failed = true;
         }
+        await this.refresh();
+        if (failed) this.error = true;
     },
 });

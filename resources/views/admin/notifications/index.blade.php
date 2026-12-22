@@ -15,10 +15,19 @@
                 <h2 class="font-semibold text-2xl text-base-content">Notifications</h2>
                 <p class="text-sm text-base-content/60 mt-0.5">Nouvelles demandes, annulations en ligne et alertes de sécurité.</p>
             </div>
-            <form method="POST" action="{{ route('admin.notifications.read-all') }}">
-                @csrf
-                <button type="submit" class="btn btn-sm btn-outline">Tout marquer comme lu</button>
-            </form>
+            <div class="flex gap-2">
+                <form method="POST" action="{{ route('admin.notifications.read-all') }}">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-outline">Tout marquer comme lu</button>
+                </form>
+                @if($notifications->total())
+                    <form method="POST" action="{{ route('admin.notifications.destroy-all') }}" data-confirm="Effacer toutes vos notifications ?">
+                        @csrf
+                        @method('delete')
+                        <button type="submit" class="btn btn-sm btn-outline btn-error">Tout effacer</button>
+                    </form>
+                @endif
+            </div>
         </div>
     </x-slot>
 
@@ -42,8 +51,8 @@
             <ul class="divide-y divide-base-200">
                 @foreach($notifications as $notification)
                     @php $kind = $kinds[$notification->data['kind'] ?? 'booking'] ?? $kinds['booking']; @endphp
-                    <li>
-                        <a href="{{ route('admin.notifications.open', $notification->id) }}" class="flex items-start gap-3 px-5 py-3 hover:bg-base-200/50 {{ $notification->read_at ? '' : 'bg-secondary/5' }}">
+                    <li class="flex items-center {{ $notification->read_at ? '' : 'bg-secondary/5' }}">
+                        <a href="{{ route('admin.notifications.open', $notification->id) }}" class="flex flex-1 min-w-0 items-start gap-3 px-5 py-3 hover:bg-base-200/50">
                             <span class="mt-0.5 w-9 h-9 shrink-0 rounded-full flex items-center justify-center {{ $kind['class'] }}">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $kind['path'] }}" /></svg>
                             </span>
@@ -54,6 +63,19 @@
                             <span class="text-xs text-base-content/50 whitespace-nowrap">{{ $notification->created_at->locale('fr')->diffForHumans() }}</span>
                             @unless($notification->read_at)<span class="status status-accent mt-2" aria-label="Non lue"></span>@endunless
                         </a>
+                        <span class="flex shrink-0 pr-3">
+                            @unless($notification->read_at)
+                                <form method="POST" action="{{ route('admin.notifications.read', $notification->id) }}">
+                                    @csrf
+                                    <button type="submit" class="btn btn-ghost btn-square btn-sm" aria-label="Marquer comme lue" title="Marquer comme lue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg></button>
+                                </form>
+                            @endunless
+                            <form method="POST" action="{{ route('admin.notifications.destroy', $notification->id) }}">
+                                @csrf
+                                @method('delete')
+                                <button type="submit" class="btn btn-ghost btn-square btn-sm text-error" aria-label="Effacer la notification" title="Effacer"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg></button>
+                            </form>
+                        </span>
                     </li>
                 @endforeach
             </ul>

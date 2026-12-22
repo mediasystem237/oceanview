@@ -111,6 +111,9 @@ Route::middleware(['auth', 'idle', RecordExtranetVisit::class])->prefix('admin')
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/resume', [NotificationController::class, 'summary'])->name('notifications.summary');
     Route::post('/notifications/tout-lire', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+    Route::delete('/notifications', [NotificationController::class, 'destroyAll'])->name('notifications.destroy-all');
+    Route::post('/notifications/{id}/lue', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::delete('/notifications/{id}', [NotificationController::class, 'destroy'])->name('notifications.destroy');
     Route::put('/notifications/preferences', [PushSubscriptionController::class, 'preferences'])->name('push.preferences');
     Route::post('/notifications/appareils', [PushSubscriptionController::class, 'store'])->middleware('throttle:20,1')->name('push.subscribe');
     Route::delete('/notifications/appareils', [PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe');

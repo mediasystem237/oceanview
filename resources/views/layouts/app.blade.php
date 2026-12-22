@@ -50,6 +50,7 @@
                                  x-data="notificationBell(@js([
                                      'summaryUrl' => route('admin.notifications.summary'),
                                      'readAllUrl' => route('admin.notifications.read-all'),
+                                     'clearUrl' => route('admin.notifications.destroy-all'),
                                      'csrf' => csrf_token(),
                                      'unread' => $notificationCounts['unread'],
                                      'todo' => $notificationCounts['todo'],
@@ -68,7 +69,10 @@
                                      class="absolute right-0 mt-2 w-[min(24rem,calc(100vw-1.5rem))] rounded-box bg-base-100 text-base-content shadow-xl border border-base-300 z-50 overflow-hidden">
                                     <div class="flex items-center justify-between px-4 py-3 border-b border-base-300">
                                         <span class="font-semibold">Notifications</span>
-                                        <button type="button" class="btn btn-ghost btn-xs" x-show="unread > 0" @click="readAll()">Tout marquer comme lu</button>
+                                        <span class="flex gap-1">
+                                            <button type="button" class="btn btn-ghost btn-xs" x-show="unread > 0" @click="readAll()">Tout lu</button>
+                                            <button type="button" class="btn btn-ghost btn-xs text-error" x-show="items.length" @click="clearAll()">Tout effacer</button>
+                                        </span>
                                     </div>
 
                                     <div class="max-h-[70vh] overflow-y-auto">
@@ -94,8 +98,8 @@
 
                                         <ul class="divide-y divide-base-200">
                                             <template x-for="item in items" :key="item.id">
-                                                <li>
-                                                    <a :href="item.url" class="flex gap-3 px-4 py-3 hover:bg-base-200/60" :class="item.read ? '' : 'bg-secondary/5'">
+                                                <li class="flex items-center" :class="item.read ? '' : 'bg-secondary/5'">
+                                                    <a :href="item.url" class="flex flex-1 min-w-0 gap-3 px-4 py-3 hover:bg-base-200/60">
                                                         <span class="mt-1.5 w-2 h-2 rounded-full shrink-0"
                                                               :class="item.read ? 'bg-transparent' : ({ security: 'bg-error', cancelled: 'bg-error', warning: 'bg-warning' }[item.kind] || 'bg-accent')"></span>
                                                         <span class="min-w-0 flex-1">
@@ -104,6 +108,10 @@
                                                             <span class="block text-[11px] text-base-content/50 mt-0.5" x-text="item.ago"></span>
                                                         </span>
                                                     </a>
+                                                    <span class="flex shrink-0 pr-2">
+                                                        <button type="button" class="btn btn-ghost btn-square btn-sm" x-show="!item.read" @click="markRead(item)" aria-label="Marquer comme lue" title="Marquer comme lue"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg></button>
+                                                        <button type="button" class="btn btn-ghost btn-square btn-sm text-error" @click="remove(item)" aria-label="Effacer la notification" title="Effacer"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-4 h-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg></button>
+                                                    </span>
                                                 </li>
                                             </template>
                                         </ul>
