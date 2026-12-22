@@ -13,9 +13,21 @@ return new class extends Migration
         'Union Européenne' => ['union-europeenne.png', null],
     ];
 
+    /** Logos found afterwards for partners already in the list. */
+    private const LOGOS = [
+        'Casino' => 'casino.png',
+        'Carrefour Market' => 'carrefour-market.png',
+    ];
+
     public function up(): void
     {
         DB::table('partners')->whereIn('name', self::REMOVED)->delete();
+
+        // Never replace a logo the manager uploaded.
+        foreach (self::LOGOS as $name => $logo) {
+            DB::table('partners')->where('name', $name)->whereNull('logo_path')
+                ->update(['logo_path' => 'images/partners/'.$logo, 'updated_at' => now()]);
+        }
 
         $order = (int) DB::table('partners')->max('sort_order');
         foreach (self::ADDED as $name => [$logo, $url]) {
