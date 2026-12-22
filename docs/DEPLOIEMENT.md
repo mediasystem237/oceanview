@@ -131,3 +131,7 @@ location ~* \.(jpg|jpeg|png|webp|svg|ico|woff2)$ { expires 30d; add_header Cache
 
 - [ ] `php artisan migrate --force` (table `extranet_visits`). La purge a 90 jours passe par le cron existant.
 - [ ] Informer le personnel que ses ouvertures de l'extranet (jour et heure) sont visibles par le gerant.
+
+## 13. Emplacement
+
+- [ ] `php artisan migrate --force` : ajoute la position et le lien Google Maps (modifiables dans Parametres).

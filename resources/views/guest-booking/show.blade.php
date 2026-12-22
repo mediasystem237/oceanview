@@ -136,5 +136,7 @@
                 @endif
             </aside>
         </div>
+
+        <x-location-card :title="__('Comment venir')" class="mt-6" />
     </section>
 </x-public-layout>

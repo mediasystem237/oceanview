@@ -43,6 +43,8 @@ class SettingController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'admin_notification_email' => ['nullable', 'email', 'max:255'],
             'address' => ['nullable', 'string', 'max:255'],
+            'coordinates' => ['nullable', 'string', 'max:50', 'regex:/^-?\d{1,2}(\.\d+)?,\s?-?\d{1,3}(\.\d+)?$/'],
+            'map_url' => ['nullable', 'url:https', 'max:500'],
             'instagram_url' => ['nullable', 'url', 'max:255'],
             'google_maps_embed_url' => ['nullable', 'url', 'max:2000'],
             'services' => ['nullable', 'array'],

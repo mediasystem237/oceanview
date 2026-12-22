@@ -76,6 +76,17 @@
                             <x-text-input id="address" name="address" type="text" :value="old('address', $settings->address)" />
                             <x-input-error :messages="$errors->get('address')" />
                         </fieldset>
+                        <fieldset class="fieldset">
+                            <x-input-label for="coordinates" value="Position GPS (itinéraire)" />
+                            <x-text-input id="coordinates" name="coordinates" type="text" placeholder="2.9045622,9.9026639" :value="old('coordinates', $settings->coordinates)" />
+                            <p class="label whitespace-normal">Latitude,longitude. Sur Google Maps, un clic droit sur le lieu les affiche.</p>
+                            <x-input-error :messages="$errors->get('coordinates')" />
+                        </fieldset>
+                        <fieldset class="fieldset">
+                            <x-input-label for="map_url" value="Lien de la fiche Google Maps" />
+                            <x-text-input id="map_url" name="map_url" type="url" placeholder="https://maps.google.com/..." :value="old('map_url', $settings->map_url)" />
+                            <x-input-error :messages="$errors->get('map_url')" />
+                        </fieldset>
                         <fieldset class="fieldset md:col-span-2">
                             <x-input-label for="google_maps_embed_url" value="Lien d'intégration Google Maps (optionnel)" />
                             <x-text-input id="google_maps_embed_url" name="google_maps_embed_url" type="url" placeholder="https://www.google.com/maps/embed?..." :value="old('google_maps_embed_url', $settings->google_maps_embed_url)" />

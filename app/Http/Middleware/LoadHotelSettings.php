@@ -30,6 +30,8 @@ class LoadHotelSettings
                     'hotel.texts' => $settings->texts ?? [],
                     'hotel.email' => $settings->email,
                     'hotel.address' => $settings->address,
+                    'hotel.coordinates' => $settings->coordinates,
+                    'hotel.map_url' => $settings->map_url,
                     'hotel.instagram_url' => $settings->instagram_url,
                     'hotel.google_maps_embed_url' => $settings->google_maps_embed_url,
                     'hotel.services' => $settings->services ?? [],

@@ -37,11 +37,7 @@
                     <a href="https://wa.me/{{ config('hotel.whatsapp') }}" target="_blank" rel="noopener" class="btn btn-outline">{{ __('Nous écrire sur WhatsApp') }}</a>
                 </div>
             </div>
-            @if(config('hotel.google_maps_embed_url'))
-                <iframe src="{{ config('hotel.google_maps_embed_url') }}" title="{{ __('Carte de situation') }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" class="w-full h-80 rounded-box border border-base-300"></iframe>
-            @else
-                <img src="{{ asset('images/gallery/gallery-28.jpg') }}" alt="{{ __('Plage de Kribi') }}" loading="lazy" class="w-full h-80 object-cover rounded-box">
-            @endif
+            <x-location-card />
         </section>
 
         <x-partners :partners="$partners" />

@@ -57,6 +57,8 @@
 {{ __('Voir ma réservation') }}
 </x-mail::button>
 
+**{{ __('Comment venir') }} :** {{ config('hotel.address') }}@if(config('hotel.map_url')) · [{{ __('Voir sur Google Maps') }}]({{ config('hotel.map_url') }})@endif
+
 {{ __('Pour toute question avant votre arrivée, écrivez-nous sur WhatsApp au :phone.', ['phone' => config('hotel.phone_display')]) }}
 @elseif($status === \App\Models\BookingRequest::STATUS_CANCELLED)
 {{ __('Si un remboursement est prévu par nos conditions, nous vous contacterons pour l\'organiser.') }}

@@ -23,6 +23,7 @@
                 <span class="badge badge-secondary badge-soft mb-2">{{ $unit->typeLabel() }}</span>
                 <h1 class="text-3xl sm:text-4xl font-bold">{{ $unit->name }}</h1>
                 <p class="text-base-content/70 mt-1">{{ __(':count personne(s) maximum', ['count' => $unit->capacity]) }}@if($unit->min_nights > 1) · {{ __('séjour minimum :count nuits', ['count' => $unit->min_nights]) }}@endif</p>
+                <p class="text-sm mt-1"><a href="#emplacement" class="link link-hover text-primary">{{ config('hotel.address') }} · {{ __('Voir la carte') }}</a></p>
             </div>
         </div>
 
@@ -108,6 +109,11 @@
                         <x-hotel-services :services="$services" />
                     </div>
                 @endif
+
+                <div id="emplacement" class="scroll-mt-24">
+                    <h2 class="text-xl font-semibold mb-4">{{ __('Emplacement') }}</h2>
+                    <x-location-card />
+                </div>
 
                 @if(config('hotel.cancellation_policy') || config('hotel.house_rules'))
                     <div>

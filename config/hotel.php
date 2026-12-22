@@ -9,7 +9,10 @@ return [
     'email' => env('HOTEL_EMAIL', 'oceanviewkribi@gmail.com'),
     'address' => env('HOTEL_ADDRESS', 'Kribi, à 200 m après le carrefour Tara Plage, direction les chutes'),
     'instagram_url' => env('HOTEL_INSTAGRAM_URL'),
-    'google_maps_embed_url' => env('HOTEL_GOOGLE_MAPS_EMBED_URL'),
+    'google_maps_embed_url' => env('HOTEL_GOOGLE_MAPS_EMBED_URL') ?: 'https://maps.google.com/maps?q=2.9045622,9.9026639&z=16&hl=fr&output=embed',
+    // "latitude,longitude" and Google Maps listing of the hotel (checked in December 2026).
+    'coordinates' => '2.9045622,9.9026639',
+    'map_url' => 'https://maps.google.com/?cid=9470621968131598948',
     'services' => ['wifi', 'room_service', 'direct_beach', 'projector', 'terrace', 'security_24h', 'restaurant', 'bar', 'pool', 'garden', 'parking'],
     'leisure' => ['pool_party', 'board_games', 'quad', 'petanque', 'bike', 'darts', 'billiards', 'guided_tour'],
     'texts' => [],

@@ -1,0 +1,28 @@
+{{-- Where the hotel is: map, address and one-tap directions --}}
+@props(['map' => true, 'title' => null])
+
+@php
+    $coordinates = config('hotel.coordinates');
+    $directions = $coordinates ? 'https://www.google.com/maps/dir/?api=1&destination='.urlencode($coordinates) : config('hotel.map_url');
+@endphp
+
+<div {{ $attributes->merge(['class' => 'card bg-base-100 border border-base-300 overflow-hidden']) }}>
+    @if($map && config('hotel.google_maps_embed_url'))
+        <iframe src="{{ config('hotel.google_maps_embed_url') }}" title="{{ __('Carte de situation') }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" class="w-full h-56 sm:h-72 border-b border-base-300"></iframe>
+    @endif
+    <div class="card-body gap-3">
+        @if($title)<h2 class="card-title text-base">{{ $title }}</h2>@endif
+        <p class="flex items-start gap-2 text-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-5 h-5 shrink-0 text-primary" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" /></svg>
+            <span>{{ config('hotel.address') }}</span>
+        </p>
+        <div class="flex flex-wrap gap-2">
+            @if($directions)
+                <a href="{{ $directions }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">{{ __('Itinéraire') }}</a>
+            @endif
+            @if(config('hotel.map_url'))
+                <a href="{{ config('hotel.map_url') }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">{{ __('Voir sur Google Maps') }}</a>
+            @endif
+        </div>
+    </div>
+</div>

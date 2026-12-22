@@ -28,6 +28,8 @@
 {{ __('Suivre ma réservation') }}
 </x-mail::button>
 
+**{{ __('Comment venir') }} :** {{ config('hotel.address') }}@if(config('hotel.map_url')) · [{{ __('Voir sur Google Maps') }}]({{ config('hotel.map_url') }})@endif
+
 {{ __('Une question ? Écrivez-nous sur WhatsApp au :phone en indiquant votre référence.', ['phone' => config('hotel.phone_display')]) }}
 
 {{ config('hotel.name') }}
