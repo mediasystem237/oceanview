@@ -161,7 +161,7 @@
 
                         <fieldset class="fieldset">
                             <x-input-label for="new_hero_images" value="Ajouter des images" />
-                            <input id="new_hero_images" name="new_hero_images[]" type="file" accept="image/jpeg,image/png,image/webp" multiple class="file-input w-full max-w-lg">
+                            <input data-resize-photos id="new_hero_images" name="new_hero_images[]" type="file" accept="image/jpeg,image/png,image/webp" multiple class="file-input w-full max-w-lg">
                             <p class="label whitespace-normal">JPG, PNG ou WebP, 10 Mo maximum par image, 10 images par envoi.</p>
                             <x-input-error :messages="array_merge($errors->get('new_hero_images'), $errors->get('new_hero_images.*'))" />
                         </fieldset>
@@ -183,7 +183,7 @@
                         <fieldset class="fieldset">
                             <x-input-label for="new_about_image" value="Grande image" />
                             <img src="{{ \App\Support\PublicImage::url($settings->about_image ?: config('hotel.default_about_image')) }}" alt="" class="w-full max-w-lg aspect-video object-cover rounded-box">
-                            <input id="new_about_image" name="new_about_image" type="file" accept="image/jpeg,image/png,image/webp" class="file-input w-full max-w-lg">
+                            <input data-resize-photos id="new_about_image" name="new_about_image" type="file" accept="image/jpeg,image/png,image/webp" class="file-input w-full max-w-lg">
                             <p class="label whitespace-normal">JPG, PNG ou WebP, 10 Mo maximum. Préférez une photo en paysage.</p>
                             @if($settings->about_image)
                                 <label class="label"><input type="checkbox" name="remove_about_image" value="1" class="checkbox checkbox-sm"> Revenir à l'image par défaut</label>

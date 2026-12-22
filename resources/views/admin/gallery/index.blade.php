@@ -15,7 +15,7 @@
             <div class="flex flex-wrap items-end gap-4">
                 <fieldset class="fieldset flex-1 min-w-64">
                     <x-input-label for="new_photos" value="Photos" />
-                    <input id="new_photos" name="new_photos[]" type="file" accept="image/jpeg,image/png,image/webp" multiple required class="file-input w-full">
+                    <input data-resize-photos id="new_photos" name="new_photos[]" type="file" accept="image/jpeg,image/png,image/webp" multiple required class="file-input w-full">
                 </fieldset>
                 <fieldset class="fieldset w-full sm:w-56">
                     <x-input-label for="new_category" value="Catégorie" />
