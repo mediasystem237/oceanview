@@ -126,3 +126,8 @@ location ~* \.(jpg|jpeg|png|webp|svg|ico|woff2)$ { expires 30d; add_header Cache
 - [ ] `php artisan migrate --force`, puis `php artisan webpush:keys` : copier les deux lignes dans `.env` (une seule fois ; changer les clés désabonne tous les appareils). Puis `php artisan optimize`.
 - [ ] Le cron `schedule:run` doit tourner : résumé à 7 h et relance des demandes sans réponse.
 - [ ] Chaque membre de l'équipe : Mon profil > Notifications > « Activer sur cet appareil ». Sur iPhone, d'abord « Sur l'écran d'accueil » depuis Safari.
+
+## 12. Tutoriel et suivi des ouvertures
+
+- [ ] `php artisan migrate --force` (table `extranet_visits`). La purge a 90 jours passe par le cron existant.
+- [ ] Informer le personnel que ses ouvertures de l'extranet (jour et heure) sont visibles par le gerant.

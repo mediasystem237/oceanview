@@ -14,7 +14,9 @@ use App\Http\Controllers\Admin\BookingRequestController as AdminBookingRequestCo
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\GalleryPhotoController;
 use App\Http\Controllers\Admin\GuestController;
+use App\Http\Controllers\Admin\HelpController;
 use App\Http\Controllers\Admin\LoginEventController;
+use App\Http\Middleware\RecordExtranetVisit;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UnitController as AdminUnitController;
@@ -80,7 +82,7 @@ Route::middleware(['auth', 'idle'])->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
 });
 
-Route::middleware(['auth', 'idle'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'idle', RecordExtranetVisit::class])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/reservations', [AdminBookingRequestController::class, 'index'])->name('booking-requests.index');
@@ -102,7 +104,7 @@ Route::middleware(['auth', 'idle'])->prefix('admin')->name('admin.')->group(func
     Route::get('/rapports/{report}', [ReportController::class, 'show'])->name('reports.show');
     Route::get('/rapports/{report}/export/{format}', [ReportController::class, 'export'])->name('reports.export');
 
-    Route::view('/aide', 'admin.help')->name('help');
+    Route::get('/aide', HelpController::class)->name('help');
 
     Route::get('/disponibilites', [AvailabilityController::class, 'index'])->name('availability');
 
