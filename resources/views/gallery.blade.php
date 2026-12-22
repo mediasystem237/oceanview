@@ -30,17 +30,30 @@
                     href="{{ $photo->url() }}"
                     data-caption="{{ $photo->localizedCaption() }}"
                     data-category="{{ $photo->category }}"
+                    @if($photo->isVideo()) data-video data-poster="{{ $photo->thumb_path ? $photo->thumbUrl() : '' }}" @endif
                     class="relative block aspect-square sm:aspect-[4/3] overflow-hidden rounded-box bg-base-200"
                     x-show="category === '' || category === '{{ $photo->category }}'"
                     @click.prevent="open($el)"
                 >
-                    <img
-                        src="{{ $photo->thumbUrl() }}"
-                        alt="{{ $photo->localizedCaption() ?: config('hotel.name') }}"
-                        loading="{{ $loop->index < 4 ? 'eager' : 'lazy' }}"
-                        decoding="async"
-                        class="w-full h-full object-cover"
-                    >
+                    @if($photo->isVideo() && ! $photo->thumb_path)
+                        <video src="{{ $photo->url() }}#t=0.5" preload="metadata" muted playsinline class="w-full h-full object-cover"></video>
+                    @else
+                        <img
+                            src="{{ $photo->thumbUrl() }}"
+                            alt="{{ $photo->localizedCaption() ?: config('hotel.name') }}"
+                            loading="{{ $loop->index < 4 ? 'eager' : 'lazy' }}"
+                            decoding="async"
+                            class="w-full h-full object-cover"
+                        >
+                    @endif
+                    @if($photo->isVideo())
+                        <span class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <span class="rounded-full bg-neutral/70 text-neutral-content p-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6" aria-hidden="true"><path fill-rule="evenodd" d="M4.5 5.653c0-1.427 1.529-2.33 2.779-1.643l11.54 6.347c1.295.712 1.295 2.573 0 3.286L7.28 19.99c-1.25.687-2.779-.217-2.779-1.643V5.653Z" clip-rule="evenodd" /></svg>
+                            </span>
+                            <span class="sr-only">{{ __('Vidéo') }}</span>
+                        </span>
+                    @endif
                     @if($photo->localizedCaption())
                         <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-neutral/80 to-transparent text-neutral-content text-sm px-3 pt-6 pb-2">{{ $photo->localizedCaption() }}</span>
                     @endif
@@ -65,7 +78,12 @@
                 </div>
 
                 <div class="relative flex-1 min-h-0 flex items-center justify-center touch-pinch-zoom select-none" @touchstart.passive="touchStart($event)" @touchend.passive="touchEnd($event)">
-                    <img :src="photo.src || null" :alt="photo.caption" draggable="false" class="max-w-full max-h-full object-contain">
+                    <template x-if="!photo.video">
+                        <img :src="photo.src || null" :alt="photo.caption" draggable="false" class="max-w-full max-h-full object-contain">
+                    </template>
+                    <template x-if="photo.video">
+                        <video :src="photo.src" :poster="photo.poster || null" controls autoplay playsinline class="max-w-full max-h-full"></video>
+                    </template>
                     <button type="button" class="btn btn-circle absolute left-2 top-1/2 -translate-y-1/2 opacity-80 hidden sm:inline-flex" @click="step(-1)" aria-label="{{ __('Précédente') }}">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
                     </button>

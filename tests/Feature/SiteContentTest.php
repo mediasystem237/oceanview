@@ -30,11 +30,11 @@ class SiteContentTest extends TestCase
     {
         $paths = GalleryPhoto::pluck('path');
 
-        $this->assertCount(29, $paths);
+        $this->assertCount(51, $paths); // 29 photos, then 17 activity photos and 5 videos
         foreach ($paths as $path) {
             $this->assertFileExists(public_path($path));
         }
-        $this->assertCount(29, $paths->map(fn ($path) => md5_file(public_path($path)))->unique());
+        $this->assertCount(51, $paths->map(fn ($path) => md5_file(public_path($path)))->unique());
     }
 
     public function test_manager_adds_a_photo_shown_on_the_site(): void
@@ -48,6 +48,19 @@ class SiteContentTest extends TestCase
         $this->assertSame('piscine', $photo->category);
         Storage::disk('public')->assertExists([$photo->path, $photo->thumb_path]);
         $this->get(route('gallery'))->assertOk()->assertSee('storage/'.$photo->path, false);
+    }
+
+    public function test_manager_adds_a_video_played_in_the_gallery(): void
+    {
+        $this->actingAs($this->manager)->post(route('admin.gallery.store'), [
+            'new_photos' => [UploadedFile::fake()->create('clip.mp4', 500, 'video/mp4')],
+            'new_category' => 'activites',
+        ])->assertSessionHasNoErrors();
+
+        $video = GalleryPhoto::latest('id')->first();
+        $this->assertTrue($video->isVideo());
+        Storage::disk('public')->assertExists($video->path);
+        $this->get(route('gallery'))->assertOk()->assertSee('data-video', false)->assertSee('storage/'.$video->path, false);
     }
 
     public function test_manager_reorders_captions_and_deletes_photos(): void

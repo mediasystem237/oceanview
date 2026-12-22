@@ -25,6 +25,7 @@ return [
         'exterieur' => ['fr' => 'Extérieur et vue', 'en' => 'Outdoors and views'],
         'piscine' => ['fr' => 'Piscine', 'en' => 'Pool'],
         'hebergements' => ['fr' => 'Hébergements', 'en' => 'Rooms and apartments'],
+        'activites' => ['fr' => 'Activités', 'en' => 'Activities'],
         'restaurant' => ['fr' => 'Restaurant et bar', 'en' => 'Restaurant and bar'],
         'ambiance' => ['fr' => 'Ambiance', 'en' => 'Atmosphere'],
     ],

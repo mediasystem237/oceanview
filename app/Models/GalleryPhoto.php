@@ -16,6 +16,11 @@ class GalleryPhoto extends Model
         $query->orderBy('sort_order')->orderBy('id');
     }
 
+    public function isVideo(): bool
+    {
+        return (bool) preg_match('/\.(mp4|webm)$/i', $this->path);
+    }
+
     public function url(): string
     {
         return PublicImage::url($this->path);

@@ -11,11 +11,11 @@
     <form method="POST" action="{{ route('admin.gallery.store') }}" enctype="multipart/form-data" class="card bg-base-100 border border-base-300 mb-6">
         @csrf
         <div class="card-body">
-            <h3 class="font-semibold text-base">Ajouter des photos</h3>
+            <h3 class="font-semibold text-base">Ajouter des photos ou des vidéos</h3>
             <div class="flex flex-wrap items-end gap-4">
                 <fieldset class="fieldset flex-1 min-w-64">
-                    <x-input-label for="new_photos" value="Photos" />
-                    <input data-resize-photos id="new_photos" name="new_photos[]" type="file" accept="image/jpeg,image/png,image/webp" multiple required class="file-input w-full">
+                    <x-input-label for="new_photos" value="Photos ou vidéos" />
+                    <input data-resize-photos id="new_photos" name="new_photos[]" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple required class="file-input w-full">
                 </fieldset>
                 <fieldset class="fieldset w-full sm:w-56">
                     <x-input-label for="new_category" value="Catégorie" />
@@ -28,7 +28,7 @@
                 </fieldset>
                 <button type="submit" class="btn btn-primary mb-1">Ajouter</button>
             </div>
-            <p class="text-xs text-base-content/60">JPG, PNG ou WebP, 10 Mo maximum par photo, 20 photos par envoi. Elles sont redimensionnées et compressées automatiquement.</p>
+            <p class="text-xs text-base-content/60">JPG, PNG, WebP, MP4 ou WebM, 20 Mo maximum par fichier, 20 fichiers par envoi. Les photos sont compressées automatiquement, pas les vidéos.</p>
         </div>
     </form>
 
@@ -45,7 +45,11 @@
                 @foreach($photos as $photo)
                     <div data-sortable-item class="card card-sm bg-base-100 border border-base-300 has-checked:border-error has-checked:bg-error/10" :class="dragged === $el && 'opacity-50'">
                         <figure draggable="true" class="cursor-grab bg-base-200" @dragstart="dragStart($event)" @dragend="dragEnd()">
-                            <img src="{{ $photo->thumbUrl() }}" alt="{{ $photo->caption }}" draggable="false" loading="lazy" class="w-full aspect-video object-contain">
+                            @if($photo->isVideo())
+                                <video src="{{ $photo->url() }}#t=0.5" @if($photo->thumb_path) poster="{{ $photo->thumbUrl() }}" @endif preload="metadata" controls playsinline class="w-full aspect-video object-contain"></video>
+                            @else
+                                <img src="{{ $photo->thumbUrl() }}" alt="{{ $photo->caption }}" draggable="false" loading="lazy" class="w-full aspect-video object-contain">
+                            @endif
                         </figure>
                         <div class="card-body">
                             <div class="flex items-center justify-between gap-2">

@@ -1,4 +1,5 @@
 {
+    "Vidéo": "Video",
     ":count nuit(s)": ":count night(s)",
     ":count personne(s) max": ":count guest(s) max",
     ":count personne(s) maximum": "Up to :count guest(s)",

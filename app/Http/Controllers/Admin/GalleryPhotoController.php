@@ -24,20 +24,23 @@ class GalleryPhotoController extends Controller
     {
         $validated = $request->validate([
             'new_photos' => ['required', 'array', 'max:20'],
-            'new_photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'new_photos.*' => ['file', 'mimes:jpg,jpeg,png,webp,mp4,webm', 'max:20480'],
             'new_category' => ['nullable', Rule::in(array_keys(config('hotel.gallery_categories')))],
-        ], [], ['new_photos' => 'photos', 'new_photos.*' => 'photo', 'new_category' => 'catégorie']);
+        ], [], ['new_photos' => 'fichiers', 'new_photos.*' => 'fichier', 'new_category' => 'catégorie']);
 
         $order = (int) GalleryPhoto::max('sort_order');
         foreach ($request->file('new_photos') as $file) {
             GalleryPhoto::create([
-                ...$images->store($file, 'gallery'),
+                // Videos are kept as sent; photos are resized and get a thumbnail.
+                ...(str_starts_with((string) $file->getMimeType(), 'video/')
+                    ? ['path' => $file->store('gallery', 'public'), 'thumb_path' => null]
+                    : $images->store($file, 'gallery')),
                 'category' => $validated['new_category'] ?? null,
                 'sort_order' => ++$order,
             ]);
         }
 
-        return back()->with('status', count($validated['new_photos']).' photo(s) ajoutée(s) à la galerie.');
+        return back()->with('status', count($validated['new_photos']).' fichier(s) ajouté(s) à la galerie.');
     }
 
     /** One form for the whole gallery: the order of the submitted photos is their new display order. */

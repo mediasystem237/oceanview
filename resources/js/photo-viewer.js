@@ -6,7 +6,7 @@ export default () => ({
     category: '',
     index: 0,
     total: 0,
-    photo: { src: '', caption: '' },
+    photo: { src: '', caption: '', video: false, poster: '' },
     start: null,
     copied: false,
 
@@ -40,12 +40,18 @@ export default () => ({
         this.total = links.length;
         this.index = (index + links.length) % links.length;
         const link = links[this.index];
-        this.photo = { src: link.href, caption: link.dataset.caption };
+        this.photo = {
+            src: link.href,
+            caption: link.dataset.caption,
+            video: 'video' in link.dataset,
+            poster: link.dataset.poster,
+        };
         this.copied = false;
 
         // The neighbours are fetched ahead, so swiping does not show an empty screen on mobile data.
         [-1, 1].forEach((step) => {
-            new Image().src = links[(this.index + step + links.length) % links.length].href;
+            const next = links[(this.index + step + links.length) % links.length];
+            if (!('video' in next.dataset)) new Image().src = next.href;
         });
     },
 
@@ -59,13 +65,17 @@ export default () => ({
 
     /** Whatever closed the dialog (button, Escape, swipe), drop the history entry we added. */
     closed() {
+        // Removes the <video> element, so its sound stops with the viewer.
+        this.photo = { src: '', caption: '', video: false, poster: '' };
         if (history.state?.photo) history.back();
     },
 
     touchStart(event) {
         // Two fingers, or an already zoomed page: the visitor is zooming or moving around, not swiping.
         const zoomed = (window.visualViewport?.scale ?? 1) > 1.05;
-        this.start = event.touches.length === 1 && !zoomed
+        // Dragging along the bottom of a video is its progress bar, not a swipe.
+        const seeking = event.target.tagName === 'VIDEO' && event.touches[0].clientY > event.target.getBoundingClientRect().bottom - 80;
+        this.start = event.touches.length === 1 && !zoomed && !seeking
             ? { x: event.touches[0].clientX, y: event.touches[0].clientY }
             : null;
     },
