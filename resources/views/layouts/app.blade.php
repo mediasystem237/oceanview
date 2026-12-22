@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="oceanview">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="oceanview-admin">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,11 +8,11 @@
         <title>Extranet — {{ config('hotel.name') }}</title>
         <x-favicon />
         <link rel="manifest" href="/manifest.webmanifest">
-        <meta name="theme-color" content="#0a2ea8">
+        <meta name="theme-color" content="#48c8f8">
 
         @vite(['resources/css/app.css', 'resources/js/admin.js'])
     </head>
-    <body class="font-sans antialiased bg-base-200 min-h-screen">
+    <body class="font-sans antialiased bg-base-200 text-base-content min-h-screen">
         @php
             $user = auth()->user();
             $initials = collect(explode(' ', $user->name))->filter()->take(2)->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))->join('');
@@ -22,26 +22,26 @@
             <input id="admin-drawer" type="checkbox" class="drawer-toggle" />
 
             <div class="drawer-content flex flex-col min-h-screen">
-                <header class="print:hidden sticky top-0 z-40 bg-primary text-primary-content shadow-md">
+                <header class="print:hidden sticky top-0 z-40 bg-base-100 text-base-content border-b-2 border-primary">
                     <div class="h-14 px-3 lg:px-5 flex items-center gap-3">
-                        <label for="admin-drawer" class="btn btn-ghost btn-square btn-sm text-primary-content lg:hidden" aria-label="Ouvrir le menu">
+                        <label for="admin-drawer" class="btn btn-ghost btn-square btn-sm lg:hidden" aria-label="Ouvrir le menu">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                             </svg>
                         </label>
 
                         <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 min-w-0">
-                            <img src="{{ asset('images/logo.jpg') }}" alt="" class="h-9 w-9 rounded-full object-cover ring-2 ring-primary-content/30">
+                            <img src="{{ asset('images/logo.jpg') }}" alt="" class="h-9 w-9 rounded-full object-cover ring-2 ring-primary/40">
                             <div class="min-w-0 leading-tight">
                                 <div class="font-semibold truncate">{{ config('hotel.name') }}</div>
-                                <div class="text-[11px] uppercase tracking-wider text-primary-content/70 flex items-center gap-1.5">
+                                <div class="text-[11px] uppercase tracking-wider text-base-content/60 flex items-center gap-1.5">
                                     <span class="status status-success"></span> Extranet
                                 </div>
                             </div>
                         </a>
 
                         <div class="ms-auto flex items-center gap-1">
-                            <a href="{{ route('home') }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm text-primary-content hidden sm:inline-flex">
+                            <a href="{{ route('home') }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm hidden sm:inline-flex">
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>
                                 Voir le site
                             </a>
@@ -55,7 +55,7 @@
                                      'todo' => $notificationCounts['todo'],
                                  ]))"
                                  @keydown.escape.window="open = false" @click.outside="open = false">
-                                <button type="button" class="btn btn-ghost btn-square btn-sm text-primary-content" @click="toggle()"
+                                <button type="button" class="btn btn-ghost btn-square btn-sm" @click="toggle()"
                                         :aria-expanded="open" aria-haspopup="true"
                                         :aria-label="`Notifications : ${unread} non lue(s), ${todo} à faire aujourd'hui`">
                                     <span class="indicator">
@@ -118,7 +118,7 @@
                             </div>
 
                             <div class="dropdown dropdown-end">
-                                <div tabindex="0" role="button" class="btn btn-ghost btn-sm text-primary-content gap-2 px-1.5" aria-label="Menu du compte">
+                                <div tabindex="0" role="button" class="btn btn-ghost btn-sm gap-2 px-1.5" aria-label="Menu du compte">
                                     <div class="avatar avatar-placeholder">
                                         <div class="w-8 rounded-full bg-accent text-accent-content">
                                             <span class="text-xs font-semibold">{{ $initials }}</span>
@@ -145,7 +145,7 @@
                 </header>
 
                 <div class="flex flex-1">
-                    <aside class="print:hidden hidden lg:block w-64 shrink-0 bg-neutral text-neutral-content sticky top-14 h-[calc(100dvh-3.5rem)]">
+                    <aside class="print:hidden hidden lg:block w-64 shrink-0 bg-base-100 border-r border-base-300 sticky top-14 h-[calc(100dvh-3.5rem)]">
                         @include('layouts.navigation')
                     </aside>
 
@@ -173,7 +173,7 @@
 
             <div class="drawer-side z-50 lg:hidden">
                 <label for="admin-drawer" aria-label="Fermer le menu" class="drawer-overlay"></label>
-                <aside class="w-72 min-h-full bg-neutral text-neutral-content">
+                <aside class="w-72 min-h-full bg-base-100">
                     @include('layouts.navigation')
                 </aside>
             </div>

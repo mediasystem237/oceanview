@@ -271,3 +271,7 @@ Les listes de réservations et le tableau de bord chargeaient tout l'historique 
 **Leçon réutilisable** : fixer `config.platform.php` sur la version de production, pour que le verrou ne dépende pas du PHP du poste.
 
 **Dans les tests** : `$this->app->terminate()` rejoue toutes les fonctions « après réponse » déjà enregistrées ; ne l'appeler qu'une fois par test.
+
+## 2026-12-22 - Extranet : blanc dominant et bleu ciel
+
+L'extranet a son propre theme DaisyUI (`oceanview-admin`), le site public garde `oceanview`. Le bleu ciel du logo (#48c8f8) est lisible en fond avec un texte fonce, pas en texte sur blanc : les textes `text-primary` de l'extranet utilisent une nuance plus profonde (#0670a6).

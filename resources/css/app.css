@@ -12,7 +12,7 @@
 @plugin "@tailwindcss/typography";
 
 @plugin "daisyui" {
-  themes: oceanview --default;
+  themes: oceanview --default, oceanview-admin;
 }
 
 @plugin "daisyui/theme" {
@@ -44,6 +44,46 @@
   --radius-field: 0.5rem;
   --radius-box: 1rem;
   --border: 1px;
+}
+
+/*
+ * Extranet: white first, sky blue from the logo (#48c8f8) for actions and highlights.
+ * The public site keeps the "oceanview" theme above.
+ */
+@plugin "daisyui/theme" {
+  name: "oceanview-admin";
+  default: false;
+  prefersdark: false;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #f6fbfe;
+  --color-base-300: #e0f0fa;
+  --color-base-content: #16324a;
+  --color-primary: #48c8f8;
+  --color-primary-content: #052b42;
+  --color-secondary: #bae8fc;
+  --color-secondary-content: #052b42;
+  --color-accent: #0ea5e9;
+  --color-accent-content: #04202f;
+  --color-neutral: #24506e;
+  --color-neutral-content: #f2faff;
+  --color-info: #7dd3fc;
+  --color-info-content: #052b42;
+  --color-success: #16a34a;
+  --color-success-content: #f0fdf4;
+  --color-warning: #eab308;
+  --color-warning-content: #2a2103;
+  --color-error: #dc2626;
+  --color-error-content: #fef2f2;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 1rem;
+  --border: 1px;
+}
+
+/* Sky blue is too light to be read as text on white: text uses a deeper shade of it. */
+[data-theme="oceanview-admin"] :is(.text-primary, .text-accent, .link-primary) {
+  color: #0670a6;
 }
 
 [x-cloak] {

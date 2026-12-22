@@ -56,7 +56,7 @@
 
             <ul class="menu w-full px-3 py-1 gap-0.5">
                 @if($title)
-                    <li class="menu-title text-[11px] uppercase tracking-wider text-neutral-content/60 pt-3">{{ $title }}</li>
+                    <li class="menu-title text-[11px] uppercase tracking-wider text-base-content/50 pt-3">{{ $title }}</li>
                 @endif
 
                 @foreach($links as $link)
@@ -64,7 +64,7 @@
                     <li>
                         <a href="{{ route($link['route']) }}"
                            @if($active) aria-current="page" @endif
-                           class="border-l-4 rounded-l-none hover:bg-white/10 {{ $active ? 'border-secondary bg-white/10 text-neutral-content font-semibold' : 'border-transparent text-neutral-content/80' }}">
+                           class="border-l-4 rounded-l-none hover:bg-base-200 {{ $active ? 'border-primary bg-secondary/50 text-base-content font-semibold' : 'border-transparent text-base-content/75' }}">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-5 h-5 shrink-0">{!! $icons[$link['icon']] !!}</svg>
                             <span class="flex-1">{{ $link['label'] }}</span>
                             @if(! empty($link['badge']))
@@ -77,8 +77,8 @@
         @endforeach
     </div>
 
-    <div class="border-t border-white/10 p-4 text-xs text-neutral-content/70">
-        <div class="font-medium text-neutral-content truncate">{{ config('hotel.name') }}</div>
+    <div class="border-t border-base-300 p-4 text-xs text-base-content/60">
+        <div class="font-medium text-base-content truncate">{{ config('hotel.name') }}</div>
         <div>Extranet · {{ $isManager ? 'Gérant' : 'Staff' }}</div>
     </div>
 </nav>
