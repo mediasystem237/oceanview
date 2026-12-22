@@ -6,9 +6,8 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title>Extranet — {{ config('hotel.name') }}</title>
-        <link rel="icon" href="{{ asset('images/logo.jpg') }}">
+        <x-favicon />
         <link rel="manifest" href="/manifest.webmanifest">
-        <link rel="apple-touch-icon" href="{{ asset('images/icons/icon-192.png') }}">
         <meta name="theme-color" content="#0a2ea8">
 
         @vite(['resources/css/app.css', 'resources/js/admin.js'])

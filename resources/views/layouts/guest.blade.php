@@ -6,7 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title>{{ config('app.name', 'Laravel') }} — Admin</title>
-        <link rel="icon" href="{{ asset('images/logo.jpg') }}">
+        <x-favicon />
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>

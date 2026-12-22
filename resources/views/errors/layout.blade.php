@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>@yield('code') — {{ $hotelName }}</title>
-    <link rel="icon" href="{{ asset('images/logo.jpg') }}">
+    <link rel="icon" href="{{ asset('favicon.ico') }}?v=2">
     {{-- Self-contained styles: error pages must render even when assets, the database or the build are unavailable. --}}
     <style>
         :root { --ocean: #0a2ea8; --accent: #1a66e8; --sand: #fbfdff; --ink: #0b1f3d; }

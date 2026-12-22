@@ -26,7 +26,7 @@
         <meta property="og:image" content="{{ $pageImage }}">
         <meta name="twitter:card" content="summary_large_image">
 
-        <link rel="icon" href="{{ asset('images/logo.jpg') }}">
+        <x-favicon />
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
 

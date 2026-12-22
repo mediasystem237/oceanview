@@ -7,6 +7,7 @@
  *   <button data-close-dialog>                 closes the surrounding <dialog>
  *   <select data-autosubmit>                   submits its form on change
  *   <button data-print>                        prints the page
+ *   <button data-toggle-password>              shows / hides the password field before it
  */
 export default function registerUiActions() {
     document.addEventListener('submit', (event) => {
@@ -21,6 +22,17 @@ export default function registerUiActions() {
         const opener = event.target.closest('[data-open-dialog]');
         if (opener) {
             document.getElementById(opener.dataset.openDialog)?.showModal();
+            return;
+        }
+
+        const eye = event.target.closest('[data-toggle-password]');
+        if (eye) {
+            const input = eye.parentElement.querySelector('input');
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            eye.setAttribute('aria-pressed', String(show));
+            eye.querySelector('[data-eye]').classList.toggle('hidden', show);
+            eye.querySelector('[data-eye-off]').classList.toggle('hidden', !show);
             return;
         }
 
