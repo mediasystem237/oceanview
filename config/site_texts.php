@@ -11,8 +11,8 @@ return [
         'en' => 'Your apart-hotel residence in the heart of Kribi',
     ],
     'hero_subtitle' => [
-        'fr' => 'Appartements et chambres meublés, restaurant, bar et piscine dans un jardin tropical, à quelques minutes des plages de Kribi.',
-        'en' => 'Furnished apartments and rooms, restaurant, bar and pool in a tropical garden, minutes from the beaches of Kribi.',
+        'fr' => 'Suites-apparts et chambres, bar-restaurant, très belle piscine, espace billard, terrasse panoramique et internet haut débit.',
+        'en' => 'Apartment suites and rooms, bar and restaurant, a beautiful pool, billiards area, panoramic terrace and high-speed internet.',
     ],
     'about_title' => [
         'fr' => "À propos d'Ocean View Kribi",
