@@ -7,12 +7,12 @@
 
 return [
     'hero_title' => [
-        'fr' => 'Votre résidence hôtelière au cœur de Kribi',
-        'en' => 'Your apart-hotel residence in the heart of Kribi',
+        'fr' => 'Votre résidence hôtelière à Kribi, face à l\'océan',
+        'en' => 'Your apart-hotel residence in Kribi, facing the ocean',
     ],
     'hero_subtitle' => [
-        'fr' => 'Suites-apparts et chambres, bar-restaurant, très belle piscine, espace billard, terrasse panoramique et internet haut débit.',
-        'en' => 'Apartment suites and rooms, bar and restaurant, a beautiful pool, billiards area, panoramic terrace and high-speed internet.',
+        'fr' => 'Suites-apparts et chambres confortables avec service, bar-restaurant, très belle piscine, espace billard, terrasse panoramique et internet haut débit.',
+        'en' => 'Comfortable apartment suites and rooms with room service, bar and restaurant, a beautiful pool, billiards area, panoramic terrace and high-speed internet.',
     ],
     'about_title' => [
         'fr' => "À propos d'Ocean View Kribi",

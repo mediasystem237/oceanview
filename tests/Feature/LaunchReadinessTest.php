@@ -19,13 +19,13 @@ class LaunchReadinessTest extends TestCase
 
         $this->get('/?lang=en')
             ->assertOk()
-            ->assertSee('Your apart-hotel residence in the heart of Kribi')
+            ->assertSee('Your apart-hotel residence in Kribi, facing the ocean')
             ->assertSee('Garden Room')
             ->assertSee('lang="en"', false);
 
         $this->get(route('units.index'))->assertSee('Our accommodations');
 
-        $this->get('/?lang=fr')->assertSee('Votre résidence hôtelière au cœur de Kribi');
+        $this->get('/?lang=fr')->assertSee('Votre résidence hôtelière à Kribi, face à l\'océan');
     }
 
     public function test_unsupported_language_is_ignored(): void
