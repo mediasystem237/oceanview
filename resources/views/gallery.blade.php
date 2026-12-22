@@ -82,7 +82,7 @@
                         <img :src="photo.src || null" :alt="photo.caption" draggable="false" class="max-w-full max-h-full object-contain">
                     </template>
                     <template x-if="photo.video">
-                        <video :src="photo.src" :poster="photo.poster || null" controls autoplay playsinline class="max-w-full max-h-full"></video>
+                        <video x-init="$el.muted = true" :src="photo.src" :poster="photo.poster || null" controls muted autoplay playsinline class="max-w-full max-h-full"></video>
                     </template>
                     <button type="button" class="btn btn-circle absolute left-2 top-1/2 -translate-y-1/2 opacity-80 hidden sm:inline-flex" @click="step(-1)" aria-label="{{ __('Précédente') }}">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-5 h-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>

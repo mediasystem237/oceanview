@@ -46,7 +46,7 @@
                     <div data-sortable-item class="card card-sm bg-base-100 border border-base-300 has-checked:border-error has-checked:bg-error/10" :class="dragged === $el && 'opacity-50'">
                         <figure draggable="true" class="cursor-grab bg-base-200" @dragstart="dragStart($event)" @dragend="dragEnd()">
                             @if($photo->isVideo())
-                                <video src="{{ $photo->url() }}#t=0.5" @if($photo->thumb_path) poster="{{ $photo->thumbUrl() }}" @endif preload="metadata" controls playsinline class="w-full aspect-video object-contain"></video>
+                                <video src="{{ $photo->url() }}#t=0.5" @if($photo->thumb_path) poster="{{ $photo->thumbUrl() }}" @endif preload="metadata" controls muted playsinline class="w-full aspect-video object-contain"></video>
                             @else
                                 <img src="{{ $photo->thumbUrl() }}" alt="{{ $photo->caption }}" draggable="false" loading="lazy" class="w-full aspect-video object-contain">
                             @endif
