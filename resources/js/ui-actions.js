@@ -6,6 +6,7 @@
  *   <button data-open-dialog="cancel-modal">   opens <dialog id="cancel-modal">
  *   <button data-close-dialog>                 closes the surrounding <dialog>
  *   <select data-autosubmit>                   submits its form on change
+ *   <button data-print>                        prints the page
  */
 export default function registerUiActions() {
     document.addEventListener('submit', (event) => {
@@ -20,6 +21,11 @@ export default function registerUiActions() {
         const opener = event.target.closest('[data-open-dialog]');
         if (opener) {
             document.getElementById(opener.dataset.openDialog)?.showModal();
+            return;
+        }
+
+        if (event.target.closest('[data-print]')) {
+            window.print();
             return;
         }
 

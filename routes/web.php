@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\Admin\BookingNoteController;
 use App\Http\Controllers\Admin\PartnerController;
 use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\PushSubscriptionController;
 use App\Http\Controllers\Admin\RateController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\BookingRequestController as AdminBookingRequestController;
@@ -101,11 +102,18 @@ Route::middleware(['auth', 'idle'])->prefix('admin')->name('admin.')->group(func
     Route::get('/rapports/{report}', [ReportController::class, 'show'])->name('reports.show');
     Route::get('/rapports/{report}/export/{format}', [ReportController::class, 'export'])->name('reports.export');
 
+    Route::view('/aide', 'admin.help')->name('help');
+
     Route::get('/disponibilites', [AvailabilityController::class, 'index'])->name('availability');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/resume', [NotificationController::class, 'summary'])->name('notifications.summary');
     Route::post('/notifications/tout-lire', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+    Route::put('/notifications/preferences', [PushSubscriptionController::class, 'preferences'])->name('push.preferences');
+    Route::post('/notifications/appareils', [PushSubscriptionController::class, 'store'])->middleware('throttle:20,1')->name('push.subscribe');
+    Route::delete('/notifications/appareils', [PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe');
+    Route::post('/notifications/test', [PushSubscriptionController::class, 'test'])->middleware('throttle:5,1')->name('push.test');
+
     Route::get('/notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
 
     Route::get('/clients', [GuestController::class, 'index'])->name('guests.index');

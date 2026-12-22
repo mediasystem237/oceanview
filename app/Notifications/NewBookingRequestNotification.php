@@ -10,6 +10,11 @@ class NewBookingRequestNotification extends ExtranetNotification
     {
     }
 
+    public function type(): string
+    {
+        return 'booking';
+    }
+
     protected function payload(): array
     {
         $b = $this->booking;

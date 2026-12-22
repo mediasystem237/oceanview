@@ -3,24 +3,30 @@
 namespace App\Notifications;
 
 use App\Models\User;
+use App\Notifications\Channels\WebPushChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Base of the bell-icon notifications of the extranet (stored in the database only;
- * emails are sent separately by the existing mailables).
+ * Base of the extranet alerts: kept in the bell icon, and pushed to the devices of the users
+ * who want that kind of alert (emails are sent separately by the existing mailables).
  */
 abstract class ExtranetNotification extends Notification
 {
     use Queueable;
+
+    /** Key of config('webpush.types'), used by each user's preferences. */
+    abstract public function type(): string;
 
     /** @return array{kind: string, title: string, body: string, url: string} */
     abstract protected function payload(): array;
 
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return $notifiable instanceof User && $notifiable->wantsPush($this->type())
+            ? ['database', WebPushChannel::class]
+            : ['database'];
     }
 
     private ?array $payloadCache = null;

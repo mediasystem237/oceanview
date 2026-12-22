@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreContactRequest;
 use App\Mail\ContactMessageMail;
+use App\Notifications\ContactMessageNotification;
+use App\Notifications\ExtranetNotification;
 use Illuminate\Support\Facades\Mail;
 
 class ContactController extends Controller
@@ -16,6 +18,12 @@ class ContactController extends Controller
     public function store(StoreContactRequest $request)
     {
         Mail::to(config('mail.admin_address'))->send(new ContactMessageMail(
+            $request->string('name'),
+            $request->string('email'),
+            $request->string('message'),
+        ));
+
+        ExtranetNotification::dispatchToTeam(fn () => new ContactMessageNotification(
             $request->string('name'),
             $request->string('email'),
             $request->string('message'),

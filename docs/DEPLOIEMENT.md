@@ -119,3 +119,10 @@ location ~* \.(jpg|jpeg|png|webp|svg|ico|woff2)$ { expires 30d; add_header Cache
 - [ ] `npm run build`, puis `php artisan optimize`.
 - [ ] `php.ini` : `upload_max_filesize = 12M`, `post_max_size = 200M`, `max_file_uploads = 20`. Avec les valeurs par défaut (2 Mo et 8 Mo), l'envoi de photos de téléphone échoue. Nginx : `client_max_body_size 200m`.
 - [ ] Extranet > Partenaires : envoyer les logos manquants. Vérifier que l'établissement a le droit d'afficher chaque logo.
+
+## 11. Notifications push (22 décembre 2026)
+
+- [ ] Le site doit être en **HTTPS** (obligatoire pour les notifications).
+- [ ] `php artisan migrate --force`, puis `php artisan webpush:keys` : copier les deux lignes dans `.env` (une seule fois ; changer les clés désabonne tous les appareils). Puis `php artisan optimize`.
+- [ ] Le cron `schedule:run` doit tourner : résumé à 7 h et relance des demandes sans réponse.
+- [ ] Chaque membre de l'équipe : Mon profil > Notifications > « Activer sur cet appareil ». Sur iPhone, d'abord « Sur l'écran d'accueil » depuis Safari.

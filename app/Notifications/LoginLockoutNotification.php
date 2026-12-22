@@ -10,6 +10,11 @@ class LoginLockoutNotification extends ExtranetNotification
     {
     }
 
+    public function type(): string
+    {
+        return 'security';
+    }
+
     protected function payload(): array
     {
         return [

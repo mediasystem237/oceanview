@@ -261,3 +261,13 @@ Les listes de réservations et le tableau de bord chargeaient tout l'historique 
 - Dans un attribut de composant Blade (`:value="..."`), des guillemets doubles imbriqués cassent la compilation : utiliser des guillemets simples et la concaténation.
 
 **Leçon réutilisable** : une migration qui touche des réglages existants ne remplace que les valeurs fictives connues, jamais ce qu'une personne a saisi ; un test exécute la migration sur une base déjà remplie pour le prouver.
+
+## 2026-12-22 — Notifications push, et un verrou Composer qui dépend de la machine
+
+**Choix** : Web Push (VAPID) plutôt que WhatsApp ou Telegram : gratuit, sans compte tiers. Envoi après la réponse HTTP (`dispatch()->afterResponse()`) : le visiteur n'attend pas les services de push et aucun worker n'est nécessaire. L'adresse d'un abonnement vient du navigateur : seuls les services de push connus sont acceptés.
+
+**Piège** : un `composer update` lancé avec PHP 8.6 a verrouillé des paquets Symfony 8 qui exigent PHP 8.4.1, alors que le projet annonce 8.3. La production aurait refusé l'installation.
+
+**Leçon réutilisable** : fixer `config.platform.php` sur la version de production, pour que le verrou ne dépende pas du PHP du poste.
+
+**Dans les tests** : `$this->app->terminate()` rejoue toutes les fonctions « après réponse » déjà enregistrées ; ne l'appeler qu'une fois par test.

@@ -7,6 +7,9 @@
 
         <title>Extranet — {{ config('hotel.name') }}</title>
         <link rel="icon" href="{{ asset('images/logo.jpg') }}">
+        <link rel="manifest" href="/manifest.webmanifest">
+        <link rel="apple-touch-icon" href="{{ asset('images/icons/icon-192.png') }}">
+        <meta name="theme-color" content="#0a2ea8">
 
         @vite(['resources/css/app.css', 'resources/js/admin.js'])
     </head>
@@ -20,7 +23,7 @@
             <input id="admin-drawer" type="checkbox" class="drawer-toggle" />
 
             <div class="drawer-content flex flex-col min-h-screen">
-                <header class="sticky top-0 z-40 bg-primary text-primary-content shadow-md">
+                <header class="print:hidden sticky top-0 z-40 bg-primary text-primary-content shadow-md">
                     <div class="h-14 px-3 lg:px-5 flex items-center gap-3">
                         <label for="admin-drawer" class="btn btn-ghost btn-square btn-sm text-primary-content lg:hidden" aria-label="Ouvrir le menu">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -143,7 +146,7 @@
                 </header>
 
                 <div class="flex flex-1">
-                    <aside class="hidden lg:block w-64 shrink-0 bg-neutral text-neutral-content sticky top-14 h-[calc(100dvh-3.5rem)]">
+                    <aside class="print:hidden hidden lg:block w-64 shrink-0 bg-neutral text-neutral-content sticky top-14 h-[calc(100dvh-3.5rem)]">
                         @include('layouts.navigation')
                     </aside>
 

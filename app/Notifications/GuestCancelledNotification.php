@@ -10,6 +10,11 @@ class GuestCancelledNotification extends ExtranetNotification
     {
     }
 
+    public function type(): string
+    {
+        return 'cancelled';
+    }
+
     protected function payload(): array
     {
         $b = $this->booking;

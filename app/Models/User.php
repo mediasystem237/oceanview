@@ -43,6 +43,7 @@ class User extends Authenticatable
             'invitation_accepted_at' => 'datetime',
             'last_login_at' => 'datetime',
             'deactivated_at' => 'datetime',
+            'notification_prefs' => 'array',
         ];
     }
 
@@ -66,6 +67,12 @@ class User extends Authenticatable
         return $query->where('role', self::ROLE_MANAGER)
             ->whereNull('deactivated_at')
             ->where(fn ($q) => $q->whereNull('invitation_token')->orWhereNotNull('invitation_accepted_at'));
+    }
+
+    /** Every alert is on until the user switches it off in their profile. */
+    public function wantsPush(string $type): bool
+    {
+        return $this->notification_prefs[$type] ?? true;
     }
 
     public function isManager(): bool
