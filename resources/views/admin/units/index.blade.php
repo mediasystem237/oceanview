@@ -52,7 +52,7 @@
                                     <a href="{{ route('admin.units.calendar', $unit) }}" class="btn btn-xs btn-outline">Calendrier</a>
                                     @if(auth()->user()->isManager())
                                         <a href="{{ route('admin.units.edit', $unit) }}" class="btn btn-xs btn-outline">Modifier</a>
-                                        <form method="POST" action="{{ route('admin.units.destroy', $unit) }}" onsubmit="return confirm('Supprimer cet hébergement ?');">
+                                        <form method="POST" action="{{ route('admin.units.destroy', $unit) }}" data-confirm="Supprimer cet hébergement ?">
                                             @csrf
                                             @method('delete')
                                             <button type="submit" class="btn btn-xs btn-error btn-outline">Supprimer</button>

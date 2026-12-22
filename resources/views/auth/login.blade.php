@@ -16,11 +16,6 @@
             <x-input-error :messages="$errors->get('password')" />
         </fieldset>
 
-        <label class="label gap-2">
-            <input id="remember_me" type="checkbox" name="remember" class="checkbox checkbox-sm">
-            Se souvenir de moi
-        </label>
-
         <div class="flex items-center justify-between mt-4">
             @if (Route::has('password.request'))
                 <a class="link link-hover text-sm" href="{{ route('password.request') }}">

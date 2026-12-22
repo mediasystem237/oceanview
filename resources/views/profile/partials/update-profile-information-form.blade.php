@@ -35,6 +35,13 @@
             @endif
         </fieldset>
 
+        <fieldset class="fieldset">
+            <x-input-label for="current_password" value="Mot de passe actuel" />
+            <x-text-input id="current_password" name="current_password" type="password" autocomplete="current-password" />
+            <p class="label">Nécessaire seulement si vous changez l'adresse email.</p>
+            <x-input-error :messages="$errors->get('current_password')" />
+        </fieldset>
+
         <div class="flex items-center gap-4">
             <x-primary-button>Enregistrer</x-primary-button>
 

@@ -56,6 +56,26 @@ return [
         'other' => 'Autre',
     ],
 
+    /* Guest file flags, set by the manager. */
+    'guest_flags' => [
+        'vip' => ['label' => 'Client VIP', 'badge' => 'badge-accent'],
+        'watch' => ['label' => 'À surveiller', 'badge' => 'badge-warning'],
+        'blacklist' => ['label' => 'Liste noire', 'badge' => 'badge-error'],
+    ],
+
+    /* Extras billed on the stay invoice, on top of the accommodation. */
+    'charge_categories' => [
+        'restaurant' => 'Restaurant',
+        'bar' => 'Bar',
+        'room_service' => 'Service en chambre',
+        'laundry' => 'Blanchisserie',
+        'transfer' => 'Transfert / transport',
+        'excursion' => 'Excursion / activité',
+        'extra_bed' => 'Lit d\'appoint',
+        'damage' => 'Dégâts / casse',
+        'other' => 'Autre',
+    ],
+
     'payment_statuses' => [
         'unpaid' => ['label' => 'Impayé', 'badge' => 'badge-error badge-outline'],
         'partial' => ['label' => 'Acompte versé', 'badge' => 'badge-warning'],

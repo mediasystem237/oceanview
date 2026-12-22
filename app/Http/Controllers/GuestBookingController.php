@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Exceptions\ReservationException;
 use App\Mail\GuestCancelledMail;
 use App\Models\BookingRequest;
+use App\Notifications\ExtranetNotification;
+use App\Notifications\GuestCancelledNotification;
 use App\Services\ReservationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -74,6 +76,7 @@ class GuestBookingController extends Controller
         } catch (\Throwable $e) {
             Log::warning('Guest cancellation email to manager failed', ['booking' => $booking->id, 'error' => $e->getMessage()]);
         }
+        ExtranetNotification::dispatchToTeam(fn () => new GuestCancelledNotification($booking->fresh(['unit', 'payments'])));
 
         return redirect()->to($booking->guestUrl())->with('status', __('Votre réservation a été annulée. Un email de confirmation vous a été envoyé.'));
     }

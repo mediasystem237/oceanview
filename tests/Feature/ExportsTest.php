@@ -56,13 +56,13 @@ class ExportsTest extends TestCase
         $file = $response->baseResponse->getFile()->getPathname();
         $spreadsheet = IOFactory::load($file);
 
-        $this->assertSame(['Synthèse', 'Encaissements par mode de paiem', 'Détail des encaissements', 'Reste à encaisser'], $spreadsheet->getSheetNames());
+        $this->assertSame(['Synthèse', 'Encaissements par mode de paiem', 'Détail des encaissements', 'Extras par catégorie', 'Reste à encaisser'], $spreadsheet->getSheetNames());
 
         $methods = $spreadsheet->getSheet(1);
         $this->assertSame('Orange Money', $methods->getCell('A2')->getValue());
         $this->assertEquals(45000, $methods->getCell('C2')->getValue());
 
-        $balances = $spreadsheet->getSheet(3);
+        $balances = $spreadsheet->getSheetByName('Reste à encaisser');
         $this->assertSame('Client Export', $balances->getCell('B2')->getValue());
         $this->assertEquals(15000, $balances->getCell('J2')->getValue());
     }

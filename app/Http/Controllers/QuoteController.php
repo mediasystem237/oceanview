@@ -49,6 +49,9 @@ class QuoteController extends Controller
             'subtotal_raw' => $quote['subtotal'],
             'discount_raw' => $quote['discount'],
             'deposit' => $money($deposit),
+            // Equivalent in the visitor's display currency (null when FCFA is selected).
+            'total_alt' => \App\Support\Currency::secondary($quote['total']),
+            'currency_note' => \App\Support\Currency::note(),
             'min_nights' => $quote['min_nights'],
             'meets_min_nights' => $quote['meets_min_nights'],
         ]);

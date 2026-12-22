@@ -26,10 +26,7 @@ class DashboardController extends Controller
             ->orderBy('check_out')
             ->get();
 
-        $outstanding = BookingRequest::with('payments')
-            ->whereIn('status', [BookingRequest::STATUS_CONFIRMED, BookingRequest::STATUS_CHECKED_IN, BookingRequest::STATUS_CHECKED_OUT])
-            ->get()
-            ->filter(fn (BookingRequest $b) => ($b->balance() ?? 0) > 0);
+        $outstanding = BookingRequest::outstandingSummary();
 
         return view('admin.dashboard', [
             'pendingCount' => BookingRequest::where('status', BookingRequest::STATUS_PENDING)->count(),
@@ -37,8 +34,8 @@ class DashboardController extends Controller
             'unitsCount' => Unit::where('is_active', true)->count(),
             'arrivalsToday' => $arrivalsToday,
             'departuresToday' => $departuresToday,
-            'outstandingTotal' => $outstanding->sum(fn ($b) => $b->balance()),
-            'outstandingCount' => $outstanding->count(),
+            'outstandingTotal' => $outstanding['total'],
+            'outstandingCount' => $outstanding['count'],
             'recentRequests' => BookingRequest::with(['unit', 'payments'])->latest()->limit(6)->get(),
             'upcomingArrivals' => BookingRequest::with('unit')
                 ->where('status', BookingRequest::STATUS_CONFIRMED)

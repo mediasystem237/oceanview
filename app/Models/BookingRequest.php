@@ -62,11 +62,12 @@ class BookingRequest extends Model
     ];
 
     protected $casts = [
-        'check_in' => 'date',
-        'check_out' => 'date',
+        'check_in' => 'date:Y-m-d',
+        'check_out' => 'date:Y-m-d',
         'total_amount' => 'decimal:2',
         'discount_amount' => 'decimal:2',
         'deposit_amount' => 'decimal:2',
+        'extras_amount' => 'decimal:2',
         'price_breakdown' => 'array',
         'confirmed_at' => 'datetime',
         'checked_in_at' => 'datetime',
@@ -77,6 +78,13 @@ class BookingRequest extends Model
 
     protected static function booted(): void
     {
+        // Every reservation belongs to a guest file, matched on phone then email.
+        static::saving(function (BookingRequest $booking) {
+            if (! $booking->guest_id || $booking->isDirty(['name', 'phone', 'email', 'guest_nationality', 'guest_id_type', 'guest_id_number'])) {
+                $booking->guest_id = Guest::attach($booking)->id;
+            }
+        });
+
         static::created(function (BookingRequest $booking) {
             if (! $booking->reference) {
                 $booking->forceFill([
@@ -91,6 +99,11 @@ class BookingRequest extends Model
         return $this->belongsTo(Unit::class);
     }
 
+    public function guest(): BelongsTo
+    {
+        return $this->belongsTo(Guest::class);
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -99,6 +112,11 @@ class BookingRequest extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class)->orderBy('paid_at')->orderBy('id');
+    }
+
+    public function charges(): HasMany
+    {
+        return $this->hasMany(BookingCharge::class)->orderBy('charged_on')->orderBy('id');
     }
 
     public function notes(): HasMany
@@ -114,6 +132,47 @@ class BookingRequest extends Model
     public function scopeOccupied(Builder $query): Builder
     {
         return $query->whereIn('status', self::OCCUPIED_STATUSES);
+    }
+
+    /** SQL twins of amountDue() / amountPaid() (see paymentStatus()), for lists that must not load every reservation. */
+    private const SQL_PAID = "(SELECT COALESCE(SUM(CASE WHEN p.type = 'refund' THEN -p.amount ELSE p.amount END), 0) FROM payments p WHERE p.booking_request_id = booking_requests.id)";
+
+    private const SQL_DUE = '((CASE WHEN COALESCE(booking_requests.total_amount, 0) - COALESCE(booking_requests.discount_amount, 0) > 0 THEN COALESCE(booking_requests.total_amount, 0) - COALESCE(booking_requests.discount_amount, 0) ELSE 0 END) + COALESCE(booking_requests.extras_amount, 0))';
+
+    /** Same buckets as paymentStatus(): not_priced, unpaid, partial, overpaid, paid. */
+    public function scopeWherePaymentStatus(Builder $query, string $status): Builder
+    {
+        $paid = 'ROUND('.self::SQL_PAID.', 2)';
+        $due = 'ROUND('.self::SQL_DUE.', 2)';
+
+        return match ($status) {
+            'not_priced' => $query->whereNull('booking_requests.total_amount'),
+            'unpaid' => $query->whereNotNull('booking_requests.total_amount')->whereRaw("$paid <= 0 AND $due > 0"),
+            'partial' => $query->whereNotNull('booking_requests.total_amount')->whereRaw("$paid < $due AND NOT ($paid <= 0 AND $due > 0)"),
+            'overpaid' => $query->whereNotNull('booking_requests.total_amount')->whereRaw("$paid > $due"),
+            'paid' => $query->whereNotNull('booking_requests.total_amount')->whereRaw("$paid = $due"),
+            default => $query,
+        };
+    }
+
+    /**
+     * Number of reservations with money still due and the total left to collect
+     * (confirmed, in-house or finished stays that are priced).
+     *
+     * @return array{count: int, total: float}
+     */
+    public static function outstandingSummary(): array
+    {
+        $balance = 'ROUND('.self::SQL_DUE.' - '.self::SQL_PAID.', 2)';
+
+        $row = static::query()
+            ->whereIn('status', [self::STATUS_CONFIRMED, self::STATUS_CHECKED_IN, self::STATUS_CHECKED_OUT])
+            ->whereNotNull('total_amount')
+            ->whereRaw("$balance > 0")
+            ->selectRaw("COUNT(*) AS aggregate_count, COALESCE(SUM($balance), 0) AS aggregate_total")
+            ->first();
+
+        return ['count' => (int) $row->aggregate_count, 'total' => (float) $row->aggregate_total];
     }
 
     /** Reservations whose stay overlaps [from, to). */
@@ -169,14 +228,32 @@ class BookingRequest extends Model
 
     // ---- Money ----------------------------------------------------------
 
-    /** Amount owed by the guest after discount, or null while not priced. */
-    public function amountDue(): ?float
+    /** Accommodation only, after discount (occupancy, ADR and revenue reports), or null while not priced. */
+    public function accommodationDue(): ?float
     {
         if ($this->total_amount === null) {
             return null;
         }
 
         return max(0, (float) $this->total_amount - (float) $this->discount_amount);
+    }
+
+    public function extrasTotal(): float
+    {
+        return (float) $this->extras_amount;
+    }
+
+    /** Everything the guest owes: accommodation plus extras, or null while the stay is not priced. */
+    public function amountDue(): ?float
+    {
+        $accommodation = $this->accommodationDue();
+
+        return $accommodation === null ? null : $accommodation + $this->extrasTotal();
+    }
+
+    public function refreshExtrasAmount(): void
+    {
+        $this->forceFill(['extras_amount' => (float) $this->charges()->sum('amount')])->saveQuietly();
     }
 
     public function amountPaid(): float
@@ -213,7 +290,7 @@ class BookingRequest extends Model
             return null;
         }
 
-        $percentage = (int) (HotelSetting::query()->value('deposit_percentage') ?? 30);
+        $percentage = (int) (HotelSetting::cached()?->deposit_percentage ?? 30);
 
         return round($total * $percentage / 100, -2);
     }

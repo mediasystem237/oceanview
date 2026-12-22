@@ -131,14 +131,14 @@
                                                 </li>
                                             @elseif(! $user->isPendingInvitation())
                                                 <li>
-                                                    <form method="POST" action="{{ route('admin.users.deactivate', $user) }}" onsubmit="return confirm('Désactiver {{ addslashes($user->name) }} ? Il ne pourra plus se connecter ; son historique est conservé.')">
+                                                    <form method="POST" action="{{ route('admin.users.deactivate', $user) }}" data-confirm="Désactiver {{ $user->name }} ? Ce compte ne pourra plus se connecter ; son historique est conservé.">
                                                         @csrf
                                                         <button type="submit" class="w-full text-left text-warning">Désactiver le compte</button>
                                                     </form>
                                                 </li>
                                             @endif
                                             <li>
-                                                <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('Supprimer définitivement {{ addslashes($user->name) }} ?')">
+                                                <form method="POST" action="{{ route('admin.users.destroy', $user) }}" data-confirm="Supprimer définitivement {{ $user->name }} ?">
                                                     @csrf
                                                     @method('delete')
                                                     <button type="submit" class="w-full text-left text-error">{{ $user->isPendingInvitation() ? 'Annuler l\'invitation' : 'Supprimer' }}</button>

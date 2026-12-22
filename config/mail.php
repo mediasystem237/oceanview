@@ -126,4 +126,18 @@ return [
 
     'admin_address' => env('ADMIN_NOTIFICATION_EMAIL', 'hello@example.com'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Markdown mail theme
+    |--------------------------------------------------------------------------
+    |
+    | "ocean" = resources/views/vendor/mail/html/themes/ocean.css (colors of the logo).
+    |
+    */
+
+    'markdown' => [
+        'theme' => env('MAIL_MARKDOWN_THEME', 'ocean'),
+        'paths' => [resource_path('views/vendor/mail')],
+    ],
+
 ];

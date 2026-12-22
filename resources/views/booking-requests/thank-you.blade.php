@@ -12,6 +12,7 @@
         <p class="text-base-content/70 mb-8">
             {{ __('Nous revenons vers vous rapidement par email pour confirmer la disponibilité. Pour une réponse plus rapide, vous pouvez aussi nous écrire directement sur WhatsApp.') }}
         </p>
+        <x-location-card :title="__('Comment venir')" class="text-left mb-8" />
         <div class="flex items-center justify-center gap-3 flex-wrap">
             @if(session('bookingUrl'))
                 <a href="{{ session('bookingUrl') }}" class="btn btn-primary">{{ __('Suivre ma réservation') }}</a>

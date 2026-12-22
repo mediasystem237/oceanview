@@ -149,3 +149,129 @@
 ## 2026-10-19 — Bonne pratique : photos optimisées à l'upload (GD)
 
 Toute photo (hébergement, image d'accueil) passe par `App\Services\ImageOptimizer` : orientation EXIF corrigée, largeur max 1920 px, JPEG qualité 80 progressif, vignette 640 px pour les cartes/listes (`unit_photos.thumb_path`). Une photo de téléphone de 6 Mo tombe à ~300 Ko. Format illisible par GD (HEIC) : on garde l'original plutôt que de refuser. Photos existantes : `php artisan photos:optimize` (avec `--dry-run`), idempotent (remplacement seulement si gain > 10 %).
+
+## 2026-10-19 — Calendrier des disponibilités : colonnes de largeurs inégales
+
+**Symptôme** : dans la grille 14 j / 30 j, certaines colonnes de jours étaient plus larges que d'autres, les noms des clients élargissaient la case d'arrivée, et un séjour apparaissait comme une suite de cases (deux séjours consécutifs se confondaient).
+
+**Cause racine** : un `<table>` en `table-layout: auto` dimensionne chaque colonne d'après son contenu le plus large. Le nom du client dans la case d'arrivée (même avec `truncate`) et les prix (« 36,9k ») comptaient dans ce calcul ; `min-w-12` fixait un minimum, pas une largeur. Et une case par nuit ne peut pas représenter un séjour continu.
+
+**Correctif** : grille CSS (`.avail-grid`, `.avail-days` : `repeat(N, minmax(0, 1fr))`, 44 px minimum par jour) ; les séjours sont des barres en position absolue (`--l` / `--r` en « unités de colonne », 0,5 = milieu : arrivée l'après-midi, départ le matin), avec 2 px de retrait de chaque côté pour séparer deux séjours qui se suivent. Règle « nuit vendue » centralisée dans `App\Support\NightOccupancy`, utilisée par la grille, ses totaux et l'API publique du calendrier (test qui compare les deux).
+
+**Leçon réutilisable** : pour un planning, ne jamais laisser le contenu dimensionner les colonnes : grille à colonnes fixes + éléments positionnés par-dessus. Une seule fonction pour « est-ce occupé ? », sinon le total « Libres », l'infobulle et l'API finissent par diverger.
+
+## 2026-10-19 — DaisyUI v5 : les textes d'aide `.label` débordent
+
+**Symptôme** : page Paramètres, les phrases d'aide sous les champs sortaient de la carte ; le formulaire n'occupait que la moitié de l'écran.
+
+**Cause racine** : en DaisyUI v5, `.label` applique `white-space: nowrap` (pensé pour de courts libellés). Les phrases longues ne revenaient pas à la ligne. La demi-largeur venait d'un `max-w-3xl` sur le formulaire.
+
+**Correctif** : `class="label whitespace-normal"` pour toute aide de plus de quelques mots ; page restructurée en sections pleine largeur (sommaire collant, titre et explication à gauche, champs à droite, barre d'enregistrement collante).
+
+**Leçon réutilisable** : `.label` = libellé court. Pour une phrase d'aide : `label whitespace-normal`, ou un simple `<p class="text-xs text-base-content/60">`.
+
+## 2026-10-20 — Bonne pratique : fichier clients rattaché automatiquement
+
+Chaque réservation est rattachée à une fiche `guests` dans l'événement `saving` de `BookingRequest` : recherche par téléphone normalisé (`GuestIdentity::phone` : chiffres seuls, `00` retiré, `237` ajouté aux numéros camerounais à 9 chiffres), sinon par email en minuscules ; les dernières coordonnées connues l'emportent, un champ vide n'efface jamais une valeur existante. Les statistiques (séjours, nuits, montant réglé, no-shows) sont calculées depuis les réservations, jamais stockées. La migration rattrape les réservations existantes (plus anciennes d'abord).
+
+**Leçon réutilisable** : pour dédoublonner des clients saisis par des humains, normaliser avant de comparer (le même numéro arrive sous 4 formes) et faire le rattachement à un seul endroit (événement du modèle), pas dans chaque contrôleur.
+
+## 2026-10-20 — Sécurité : CSP compatible Alpine, sans gestionnaires inline
+
+**Contexte** : une Content-Security-Policy stricte bloque les attributs `onclick="..."`, `onsubmit="return confirm(...)"` (16 occurrences dans 7 vues) : boutons de modale et confirmations de suppression seraient devenus muets en production, sans erreur côté serveur.
+
+**Correctif** : remplacement mécanique (script avec `--dry-run`, audit des résidus à 0) par `data-confirm`, `data-open-dialog`, `data-close-dialog`, `data-autosubmit`, gérés par un écouteur délégué unique (`resources/js/ui-actions.js`). Test `test_views_contain_no_inline_event_handlers` qui échoue si un `on*=` réapparaît. CSP uniquement en production (le serveur Vite de dev sert les scripts depuis une autre origine), avec `'unsafe-eval'` requis par Alpine (build standard) et un mode `Report-Only` pour la première semaine.
+
+**Autres choix** : journal des connexions écrit explicitement dans `LoginRequest` (pas via l'événement `Login`, qui se déclenche aussi pour un compte désactivé qu'on déconnecte aussitôt) ; « Se souvenir de moi » supprimé, sinon le cookie de reconnexion contourne la déconnexion après inactivité ; `Cache-Control: no-store` sur l'extranet et la page client signée.
+
+**Leçon réutilisable** : avant d'activer une CSP, inventorier les `on*=` et `<script>` inline et les verrouiller par un test ; activer d'abord en `Report-Only`.
+
+## 2026-11-05 — Le calendrier de recherche passait sous les cartes d'hébergements
+
+**Symptôme** : page Hébergements, le calendrier ouvert depuis la barre de recherche s'affichait derrière (en dessous de) la grille des hébergements.
+
+**Cause racine** : la barre de recherche porte `.fade-up` (animation `both` avec `transform`). Un élément transformé crée son propre contexte d'empilement, et les cartes de la section suivante (aussi en `.fade-up`) sont peintes après lui : elles recouvrent la fenêtre `z-40` du calendrier, qui n'a de `z-index` qu'à l'intérieur de son parent.
+
+**Correctif** : `z-30` sur le formulaire `search-bar` lui-même (il reste `relative`), pour qu'il passe au-dessus des blocs suivants dans le contexte de la page.
+
+**Leçon réutilisable** : une popup (calendrier, menu) dont le parent a `transform`, `opacity < 1`, `filter` ou `backdrop-blur` est enfermée dans le contexte d'empilement de ce parent. Mettre le `z-index` sur le parent, pas seulement sur la popup.
+
+## 2026-11-05 — Double réservation : vérifier la disponibilité dans la transaction, avec un verrou
+
+**Symptôme (relecture)** : `Unit::isAvailable()` était appelée avant `DB::transaction`, sans verrou. Deux demandes simultanées sur les mêmes dates passaient toutes les deux ; deux gestionnaires qui confirmaient deux demandes en attente chevauchantes aussi ; un double-clic sur « Confirmer » envoyait deux emails et écrivait deux lignes d'historique.
+
+**Correctif** : la ligne de l'hébergement est verrouillée (`lockForUpdate`) dans la transaction, puis la disponibilité est revérifiée avant d'écrire (`ReservationService::create`, `transition`, `Admin\BookingRequestController::updateDetails`). Pour `transition`, l'hébergement puis la réservation sont verrouillés (toujours dans cet ordre, pour éviter un interblocage) et la réservation est relue avant `canTransitionTo` : le deuxième clic voit le statut réel et est refusé. Même principe pour le remboursement (réservation verrouillée avant de comparer au montant encaissé).
+
+**Leçon réutilisable** : « vérifier puis écrire » n'est sûr que dans une transaction qui verrouille la ligne partagée. SQLite (tests) ignore `lockForUpdate` : les tests prouvent la logique, pas la concurrence ; c'est MySQL qui verrouille en production.
+
+## 2026-11-05 — SQLite et MySQL ne comparent pas les dates de la même façon
+
+**Symptôme** : un test « arrivée le jour du départ du client précédent » échouait uniquement sous SQLite.
+
+**Cause racine** : un cast `date` écrit `2027-03-13 00:00:00`. MySQL tronque dans une colonne `date`, SQLite garde le texte, et `'2027-03-13 00:00:00' > '2027-03-13'` est vrai : le séjour voisin paraissait chevaucher. Avec un cast `date:Y-m-d`, une chaîne assignée reste `Y-m-d`, mais un objet Carbon est quand même écrit avec l'heure : les fabriques de test doivent donc fournir `->toDateString()`.
+
+**Correctif** : casts `date:Y-m-d` sur les colonnes de date, fabriques de test en chaînes `Y-m-d`, test de séjours adjacents au niveau SQL.
+
+**Leçon réutilisable** : une colonne `date` doit recevoir une chaîne `Y-m-d`. Quand les tests tournent sur un autre moteur que la production, ajouter un test aux frontières (jour d'arrivée = jour de départ).
+
+## 2026-11-05 — Sécurité : durcissements issus de la revue
+
+- **Excel** : un nom saisi sur le formulaire public commençant par `=`, `+`, `-` ou `@` est lu comme une formule par Excel. Ces cellules sont écrites explicitement en texte (`ExcelExporter::neutraliseFormulas`).
+- **Fiche client** : une demande du site ne peut plus écraser une fiche existante (n'importe qui peut taper le téléphone d'un autre). Elle ne comble que les champs vides ; les saisies et modifications du personnel gardent « dernières coordonnées gagnantes ».
+- **Mot de passe oublié** : même réponse pour une adresse connue ou inconnue (sinon on devine qui a un compte) et `throttle:5,1`.
+- **Profil** : changer l'adresse email exige le mot de passe actuel (une session laissée ouverte à l'accueil ne suffit plus pour prendre le compte via « mot de passe oublié »).
+- **Notifications** : elles ne doivent jamais casser l'action qui les déclenche. Les arguments (chargements, `fresh()`) sont évalués dans une fermeture protégée, chaque destinataire a son propre `try/catch`, l'alerte de blocage de connexion est limitée à une par IP et par 15 minutes (et non par email, qu'un attaquant change à volonté).
+- **Montants** : `decimal:0,2` et un maximum sur les paiements, extras et totaux (sinon dépassement de la colonne `decimal(12,2)` et erreur 500).
+- **Fuseau horaire** : `Africa/Douala` (UTC+1). En UTC, `today()` restait à la veille entre minuit et 1 h (arrivées du jour, no-show, tâches de la cloche) et le registre de police affichait les heures avec une heure de moins.
+
+**Leçon réutilisable** : tout champ qui finit dans un export tableur est un vecteur de formule ; tout formulaire public qui écrit dans une fiche partagée ne doit pas pouvoir écraser des données de confiance.
+
+## 2026-11-05 — Bonne pratique : listes paginées et soldes calculés en SQL
+
+Les listes de réservations et le tableau de bord chargeaient tout l'historique (avec les paiements) pour filtrer et calculer les soldes en PHP. `BookingRequest::wherePaymentStatus()` et `outstandingSummary()` reproduisent `paymentStatus()` et `balance()` en SQL (sous-requête sur `payments`) ; un test compare les deux résultats sur tous les cas (impayé, partiel, payé, trop-perçu, remboursement, remise, extras, non chiffré). Le même changement a ajouté les index sur `booking_requests` (hébergement + statut + dates, statut + arrivée, statut + départ, création) et `blocked_dates`, et la lecture des paramètres de l'hôtel une seule fois par requête (`HotelSetting::cached()`, liaison `scoped` : un worker de file ne garde jamais d'anciens réglages).
+
+**Leçon réutilisable** : quand une règle métier existe en PHP et en SQL, garder un test de parité entre les deux, sinon elles divergent en silence.
+
+## 2026-11-05 — Thème océan : couleurs tirées du logo, plus d'orange
+
+**Constat** : le logo est blanc, bleu foncé (toit, palmiers) et bleu ciel (vague). Le thème utilisait un corail orange (`#dd7452`) comme couleur d'accent (tous les `btn-accent`, badges, liens d'appel à l'action) et des fonds crème sable (`#fcfaf5`, `#f3ecdf`, `#e8dcc5`) qui tiraient vers l'orange.
+
+**Correctif** : un seul endroit, le thème DaisyUI `oceanview` dans `resources/css/app.css` ; les vues n'utilisent que des couleurs sémantiques (`primary`, `accent`, `base-*`), donc tout le site suit. Palette relevée sur le logo (bleus dominants `#0828c8` à `#0838d8`, bleu ciel `#48c8f8`, azur `#1868f8`) : primary `#0a2ea8` (bleu foncé du logo, 10:1 sur blanc), secondary `#48c8f8` (bleu ciel, texte foncé dessus), accent `#1a66e8` (azur, 5:1 avec texte blanc : boutons d'action), neutral `#0b2266` (bleu marine : pied de page et voiles sur photos), fonds `#fbfdff` / `#eaf6fe` / `#cfe8f8`, texte `#0b1f3d`. Mêmes valeurs dans les pages d'erreur et les PDF (factures, reçus, rapports), qui ont leurs propres feuilles de style. Les couleurs de signalement (succès vert, erreur rouge, avertissement ambre) restent : ce sont des signaux, pas de la décoration. Emails : thème Markdown `ocean` (`resources/views/vendor/mail/html/themes/ocean.css`, copie du thème Laravel recolorée, activé dans `config/mail.php`) ; un test vérifie la présence des couleurs du logo et l'absence du noir par défaut. Extranet : barre latérale en bleu marine (`bg-neutral`) avec repère bleu ciel sur la page active, compteurs du tableau de bord en bleu foncé et azur.
+
+**Leçon réutilisable** : centraliser les couleurs dans les jetons du thème rend un changement de charte graphique d'environ 30 lignes. Les seuls endroits à penser en plus : les gabarits qui n'utilisent pas le CSS du site (erreurs, PDF, emails).
+
+## 2026-11-05 — Vitesse : ne pas faire payer l'éditeur de texte aux visiteurs
+
+**Constat** : un seul bundle `app.js` de 445 Ko (TipTap, grille de disponibilités, cloche de l'extranet) pour tout le monde, et une police chargée depuis un autre domaine (requête DNS + TLS bloquante).
+
+**Correctif** : deux points d'entrée Vite. `app.js` (site public et connexion : Alpine, calendrier de dates, actions `data-*`) et `admin.js` (extranet : éditeur riche, grille, cloche), chacun avec l'Alpine partagé en morceau commun. Police Figtree variable hébergée (`@fontsource-variable/figtree`, sous-ensemble latin téléchargé à la demande), retrait de `fonts.bunny.net` de la CSP. Galerie : miniatures WebP (`gallery:thumbnails`) avec repli sur l'original tant qu'elles n'existent pas.
+
+**Leçon réutilisable** : mesurer d'abord (les pages publiques ne font que 1 à 5 requêtes SQL : le problème était le poids envoyé, pas la base). Tout composant lourd réservé à un espace (admin) mérite son propre point d'entrée.
+
+## 2026-12-22 — Contenu du site géré depuis l'extranet (galerie, partenaires, textes)
+
+**Constat** : la page Galerie bouclait de 1 à 43 sur des fichiers fixes, avec une liste d'exclusion en configuration. Une comparaison des empreintes MD5 a montré 7 doublons exacts jamais remarqués, dont un dans le diaporama d'accueil.
+
+**Correctif** : tables `gallery_photos` et `partners`, remplies par leur migration (le contenu arrive en production avec `migrate --force`, sans seeder). Un seul formulaire par page : l'ordre des champs envoyés donne l'ordre d'affichage, donc le glisser-déposer ne fait que déplacer les cartes dans la page. Textes en français et en anglais dans `hotel_settings.texts`, valeurs par défaut dans `config/site_texts.php`, lecture par `App\Support\SiteText`.
+
+**Pièges évités** :
+- Une image livrée avec le code (`images/...`) n'est jamais effacée du disque : elle sert ailleurs et reviendrait au déploiement suivant. Seuls les fichiers envoyés par le gérant le sont (`PublicImage::deletable`), et après l'enregistrement en base.
+- Quand le gérant change le texte français sans traduire, l'anglais affiche ce texte français, et non l'ancienne traduction par défaut qui ne correspond plus.
+- L'ordre vient des clés brutes de la requête : `validated()` ne garantit pas de conserver l'ordre envoyé.
+- Dans un attribut de composant Blade (`:value="..."`), des guillemets doubles imbriqués cassent la compilation : utiliser des guillemets simples et la concaténation.
+
+**Leçon réutilisable** : une migration qui touche des réglages existants ne remplace que les valeurs fictives connues, jamais ce qu'une personne a saisi ; un test exécute la migration sur une base déjà remplie pour le prouver.
+
+## 2026-12-22 — Notifications push, et un verrou Composer qui dépend de la machine
+
+**Choix** : Web Push (VAPID) plutôt que WhatsApp ou Telegram : gratuit, sans compte tiers. Envoi après la réponse HTTP (`dispatch()->afterResponse()`) : le visiteur n'attend pas les services de push et aucun worker n'est nécessaire. L'adresse d'un abonnement vient du navigateur : seuls les services de push connus sont acceptés.
+
+**Piège** : un `composer update` lancé avec PHP 8.6 a verrouillé des paquets Symfony 8 qui exigent PHP 8.4.1, alors que le projet annonce 8.3. La production aurait refusé l'installation.
+
+**Leçon réutilisable** : fixer `config.platform.php` sur la version de production, pour que le verrou ne dépende pas du PHP du poste.
+
+**Dans les tests** : `$this->app->terminate()` rejoue toutes les fonctions « après réponse » déjà enregistrées ; ne l'appeler qu'une fois par test.
+
+## 2026-12-22 - Extranet : blanc dominant et bleu ciel
+
+L'extranet a son propre theme DaisyUI (`oceanview-admin`), le site public garde `oceanview`. Le bleu ciel du logo (#48c8f8) est lisible en fond avec un texte fonce, pas en texte sur blanc : les textes `text-primary` de l'extranet utilisent une nuance plus profonde (#0670a6).

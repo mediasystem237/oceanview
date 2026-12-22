@@ -6,6 +6,13 @@
 
 Une nouvelle demande vient d'arriver sur le site.
 
+@php $guest = $bookingRequest->guest; @endphp
+@if($guest?->isAtRisk())
+**Attention, client signalé :** {{ $guest->flagLabel() ?? 'no-show(s) par le passé' }}{{ $guest->flag_reason ? ' — '.$guest->flag_reason : '' }}{{ $guest->noShowCount() ? ' ('.$guest->noShowCount().' no-show)' : '' }}.
+@elseif($guest?->isLoyal())
+Client fidèle : {{ $guest->stayCount() }} séjours déjà effectués.
+@endif
+
 <x-mail::panel>
 **Référence :** {{ $bookingRequest->reference }}<br>
 **Hébergement :** {{ $bookingRequest->unit->getTranslation('name', 'fr') }}<br>

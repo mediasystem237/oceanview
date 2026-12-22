@@ -93,7 +93,7 @@
 
                 <fieldset class="fieldset">
                     <x-input-label for="photos" value="Ajouter des photos" />
-                    <input id="photos" name="photos[]" type="file" accept="image/*" multiple class="file-input w-full">
+                    <input data-resize-photos id="photos" name="photos[]" type="file" accept="image/*" multiple class="file-input w-full">
                     <x-input-error :messages="$errors->get('photos.*')" />
                 </fieldset>
             </div>

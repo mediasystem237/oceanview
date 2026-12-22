@@ -8,6 +8,12 @@
     <div class="space-y-6 max-w-xl">
         <div class="card bg-base-100 border border-base-300">
             <div class="card-body">
+                @include('profile.partials.notifications')
+            </div>
+        </div>
+
+        <div class="card bg-base-100 border border-base-300">
+            <div class="card-body">
                 @include('profile.partials.update-profile-information-form')
             </div>
         </div>

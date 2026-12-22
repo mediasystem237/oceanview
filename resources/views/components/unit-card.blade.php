@@ -38,13 +38,13 @@
         <div class="mt-3 flex items-end justify-between gap-2">
             @if($quote && ! $reason && $quote['total'] !== null)
                 <div>
-                    <p class="text-lg font-semibold text-primary leading-tight">{{ $money($quote['total']) }}</p>
+                    <p class="text-lg font-semibold text-primary leading-tight"><x-price :amount="$quote['total']" /></p>
                     <p class="text-xs text-base-content/60">{{ __('pour :count nuit(s)', ['count' => $quote['night_count']]) }}</p>
                 </div>
             @elseif($unit->price_per_night)
                 <p class="font-semibold text-primary">
                     <span class="text-xs font-normal text-base-content/60">{{ __('à partir de') }}</span>
-                    {{ $money($unit->price_per_night) }} <span class="font-normal text-sm text-base-content/70">/ {{ __('nuit') }}</span>
+                    <x-price :amount="$unit->price_per_night" :suffix="'/ '.__('nuit')" />
                 </p>
             @else
                 <span></span>

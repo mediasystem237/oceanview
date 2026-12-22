@@ -9,10 +9,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>@yield('code') — {{ $hotelName }}</title>
-    <link rel="icon" href="{{ asset('images/logo.jpg') }}">
+    <link rel="icon" href="{{ asset('favicon.ico') }}?v=2">
     {{-- Self-contained styles: error pages must render even when assets, the database or the build are unavailable. --}}
     <style>
-        :root { --ocean: #1b4965; --coral: #dd7452; --sand: #fcfaf5; --ink: #1e2a35; }
+        :root { --ocean: #0a2ea8; --accent: #1a66e8; --sand: #fbfdff; --ink: #0b1f3d; }
         * { box-sizing: border-box; }
         body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
                font-family: Figtree, ui-sans-serif, system-ui, sans-serif; background: var(--sand); color: var(--ink); }
@@ -23,7 +23,7 @@
         p { color: #4b5563; line-height: 1.6; margin: 0 0 28px; }
         .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
         a.btn { display: inline-block; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; }
-        a.primary { background: var(--coral); color: #fff; }
+        a.primary { background: var(--accent); color: #fff; }
         a.secondary { border: 1px solid #d1d5db; color: var(--ink); }
         a.btn:focus-visible { outline: 3px solid var(--ocean); outline-offset: 2px; }
     </style>

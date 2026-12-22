@@ -9,6 +9,7 @@
             ['route' => 'admin.booking-requests.index', 'pattern' => ['admin.booking-requests.index', 'admin.booking-requests.show', 'admin.booking-requests.edit'], 'label' => 'Réservations', 'icon' => 'inbox', 'badge' => $pendingRequestsCount ?? 0],
             ['route' => 'admin.booking-requests.create', 'pattern' => 'admin.booking-requests.create', 'label' => 'Nouvelle réservation', 'icon' => 'plus'],
             ['route' => 'admin.availability', 'pattern' => 'admin.availability', 'label' => 'Disponibilités', 'icon' => 'calendar'],
+            ['route' => 'admin.guests.index', 'pattern' => 'admin.guests.*', 'label' => 'Fichier clients', 'icon' => 'users'],
         ],
         'Rapports' => [
             ['route' => 'admin.reports.index', 'pattern' => 'admin.reports.*', 'label' => $isManager ? 'Rapports & exports' : 'Registre des séjours', 'icon' => 'chart'],
@@ -16,17 +17,24 @@
         'Établissement' => array_values(array_filter([
             ['route' => 'admin.units.index', 'pattern' => 'admin.units.*', 'label' => 'Hébergements', 'icon' => 'building'],
             $isManager ? ['route' => 'admin.rates.index', 'pattern' => 'admin.rates.*', 'label' => 'Tarifs', 'icon' => 'tag'] : null,
+            $isManager ? ['route' => 'admin.gallery.index', 'pattern' => 'admin.gallery.*', 'label' => 'Galerie', 'icon' => 'photo'] : null,
+            $isManager ? ['route' => 'admin.partners.index', 'pattern' => 'admin.partners.*', 'label' => 'Partenaires', 'icon' => 'star'] : null,
             $isManager ? ['route' => 'admin.settings.edit', 'pattern' => 'admin.settings.*', 'label' => 'Paramètres', 'icon' => 'cog'] : null,
         ])),
         'Équipe' => $isManager ? [
             ['route' => 'admin.users.index', 'pattern' => 'admin.users.*', 'label' => 'Utilisateurs', 'icon' => 'users'],
+            ['route' => 'admin.login-events.index', 'pattern' => 'admin.login-events.*', 'label' => 'Journal des connexions', 'icon' => 'shield'],
         ] : [],
         'Compte' => [
+            ['route' => 'admin.help', 'pattern' => 'admin.help', 'label' => 'Guide d\'utilisation', 'icon' => 'book'],
             ['route' => 'profile.edit', 'pattern' => 'profile.*', 'label' => 'Mon profil', 'icon' => 'user'],
         ],
     ];
 
     $icons = [
+        'book' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />',
+        'photo' => '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 19.5h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zM14.25 8.25h.008v.008h-.008V8.25z" />',
+        'star' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5z" />',
         'home' => '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />',
         'inbox' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125c0-.621.504-1.125 1.125-1.125h3.026a1.125 1.125 0 011.06.75l.665 1.994a1.125 1.125 0 001.06.75h3.218a1.125 1.125 0 001.06-.75l.665-1.994a1.125 1.125 0 011.06-.75h3.026c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-4.875zM3.375 13.125L5.25 5.25a1.125 1.125 0 011.09-.84h11.32c.513 0 .96.352 1.09.84l1.875 7.875" />',
         'calendar' => '<path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5m-9-6h.008v.008H12v-.008zM12 15h.008v.008H12V15zm0 2.25h.008v.008H12v-.008zM9.75 15h.008v.008H9.75V15zm0 2.25h.008v.008H9.75v-.008zM7.5 15h.008v.008H7.5V15zm0 2.25h.008v.008H7.5v-.008zm6.75-4.5h.008v.008h-.008v-.008zm0 2.25h.008v.008h-.008V15zm0 2.25h.008v.008h-.008v-.008zm2.25-4.5h.008v.008H16.5v-.008zm0 2.25h.008v.008H16.5V15z" />',
@@ -36,6 +44,7 @@
         'tag' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z" /><path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6z" />',
         'plus' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />',
         'chart' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />',
+        'shield' => '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />',
         'user' => '<path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0012 15.75a7.488 7.488 0 00-5.982 2.975m11.963 0a9 9 0 10-11.963 0m11.963 0A8.966 8.966 0 0112 21a8.966 8.966 0 01-5.982-2.275M15 9.75a3 3 0 11-6 0 3 3 0 016 0z" />',
     ];
 @endphp
@@ -55,7 +64,7 @@
                     <li>
                         <a href="{{ route($link['route']) }}"
                            @if($active) aria-current="page" @endif
-                           class="border-l-4 rounded-l-none {{ $active ? 'border-accent bg-primary/10 text-primary font-semibold' : 'border-transparent' }}">
+                           class="border-l-4 rounded-l-none hover:bg-base-200 {{ $active ? 'border-primary bg-secondary/50 text-base-content font-semibold' : 'border-transparent text-base-content/75' }}">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-5 h-5 shrink-0">{!! $icons[$link['icon']] !!}</svg>
                             <span class="flex-1">{{ $link['label'] }}</span>
                             @if(! empty($link['badge']))
@@ -69,7 +78,7 @@
     </div>
 
     <div class="border-t border-base-300 p-4 text-xs text-base-content/60">
-        <div class="font-medium text-base-content/80 truncate">{{ config('hotel.name') }}</div>
+        <div class="font-medium text-base-content truncate">{{ config('hotel.name') }}</div>
         <div>Extranet · {{ $isManager ? 'Gérant' : 'Staff' }}</div>
     </div>
 </nav>

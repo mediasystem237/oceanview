@@ -71,7 +71,8 @@ class ReportsTest extends TestCase
         $total = collect($data['tables'][0]['rows'])->last();
         $this->assertSame(['Total', 3, 30000.0, 5000.0, 25000.0], $total);
         // Balance uses every payment, including the one after the period.
-        $this->assertEquals(60000 - 25000 - 999, $data['tables'][2]['rows'][0][9]);
+        $outstanding = collect($data['tables'])->firstWhere('title', 'Reste à encaisser');
+        $this->assertEquals(60000 - 25000 - 999, $outstanding['rows'][0][9]);
     }
 
     public function test_cancellation_report_counts_no_shows_and_kept_deposits(): void

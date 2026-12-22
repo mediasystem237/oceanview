@@ -7,6 +7,7 @@
         "dev": "vite"
     },
     "dependencies": {
+        "@fontsource-variable/figtree": "^5.3.0",
         "@tiptap/core": "^3.32.0",
         "@tiptap/extension-link": "^3.32.0",
         "@tiptap/extension-placeholder": "^3.32.0",
@@ -15,7 +16,7 @@
         "@tiptap/starter-kit": "^3.32.0"
     },
     "devDependencies": {
-        "@tailwindcss/typography": "^0.5.15",
+        "@tailwindcss/typography": "^0.5.4",
         "@tailwindcss/vite": "^4.0.0",
         "alpinejs": "^3.4.2",
         "concurrently": "^10.0.3",

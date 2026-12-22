@@ -26,6 +26,12 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
+            // The email is what a password reset is sent to: an unattended open session must not be enough to take it.
+            'current_password' => [
+                Rule::requiredIf(fn () => strtolower((string) $this->input('email')) !== strtolower($this->user()->email)),
+                'nullable',
+                'current_password',
+            ],
         ];
     }
 }

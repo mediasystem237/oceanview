@@ -44,22 +44,26 @@ class ReservationService
     {
         $unit = Unit::findOrFail($data['unit_id']);
         $status = $data['status'] ?? BookingRequest::STATUS_PENDING;
-
-        if (in_array($status, BookingRequest::BLOCKING_STATUSES, true)
-            && ! $unit->isAvailable($data['check_in'], $data['check_out'])) {
-            throw new ReservationException('Ces dates ne sont plus disponibles pour cet hébergement.');
-        }
+        $blocking = in_array($status, BookingRequest::BLOCKING_STATUSES, true);
 
         $quote = $this->pricing->quote($unit, $data['check_in'], $data['check_out']);
 
         $manualTotal = isset($data['total_amount']) && $data['total_amount'] !== null;
         $total = $manualTotal ? (float) $data['total_amount'] : $quote['subtotal'];
-        $discount = isset($data['discount_amount']) && $data['discount_amount'] !== null
+        $discount = ($data['discount_amount'] ?? null) !== null
             ? (float) $data['discount_amount']
             : ($manualTotal ? 0.0 : $quote['discount']);
         $due = $total === null ? null : max(0, $total - $discount);
 
-        return DB::transaction(function () use ($data, $by, $status, $total, $discount, $due, $quote, $manualTotal) {
+        return DB::transaction(function () use ($data, $by, $status, $blocking, $unit, $total, $discount, $due, $quote, $manualTotal) {
+            // Serialise concurrent requests on the same unit: the check and the insert must not interleave.
+            if ($blocking) {
+                $this->lockUnit($unit->id);
+                if (! $unit->isAvailable($data['check_in'], $data['check_out'])) {
+                    throw new ReservationException('Ces dates ne sont plus disponibles pour cet hébergement.');
+                }
+            }
+
             $booking = BookingRequest::create([
                 ...$data,
                 'status' => $status,
@@ -90,6 +94,29 @@ class ReservationService
      */
     public function transition(BookingRequest $booking, string $to, ?User $by, array $context = []): BookingRequest
     {
+        DB::transaction(function () use ($booking, $to, $by, $context) {
+            $this->applyTransition($booking, $to, $by, $context);
+        });
+
+        if (in_array($to, self::NOTIFIED_STATUSES, true) && filled($booking->email)) {
+            $this->sendStatusMail($booking);
+        }
+
+        return $booking;
+    }
+
+    /** Runs inside a transaction: unit then booking are locked (always in that order) and re-read, so a double click or a concurrent confirmation sees the real state. */
+    private function applyTransition(BookingRequest $booking, string $to, ?User $by, array $context): void
+    {
+        $unitId = $booking->unit_id;
+        $this->lockUnit($unitId);
+        BookingRequest::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+        $booking->refresh();
+
+        if ($booking->unit_id != $unitId) {
+            throw new ReservationException("Cette réservation vient d'être modifiée. Rechargez la page et réessayez.");
+        }
+
         if (! $booking->canTransitionTo($to)) {
             throw new ReservationException(sprintf(
                 'Impossible de passer une réservation « %s » au statut « %s ».',
@@ -148,26 +175,28 @@ class ReservationService
 
         $from = $booking->status;
 
-        DB::transaction(function () use ($booking, $attributes, $from, $to, $by, $context) {
-            $booking->update($attributes);
+        $booking->update($attributes);
 
-            $booking->statusChanges()->create([
-                'from_status' => $from,
-                'to_status' => $to,
-                'user_id' => $by?->id,
-                'note' => $context['note'] ?? ($to === BookingRequest::STATUS_CANCELLED ? $context['cancellation_reason'] : null),
-            ]);
-        });
+        $booking->statusChanges()->create([
+            'from_status' => $from,
+            'to_status' => $to,
+            'user_id' => $by?->id,
+            'note' => $context['note'] ?? ($to === BookingRequest::STATUS_CANCELLED ? $context['cancellation_reason'] : null),
+        ]);
+    }
 
-        if (in_array($to, self::NOTIFIED_STATUSES, true) && filled($booking->email)) {
-            try {
-                Mail::to($booking->email)->send(new BookingStatusMail($booking->fresh('unit')));
-            } catch (\Throwable $e) {
-                // The status change is saved; a mail failure must not undo it.
-                \Illuminate\Support\Facades\Log::error('Status email failed', ['booking' => $booking->reference, 'error' => $e->getMessage()]);
-            }
+    private function lockUnit(int $unitId): void
+    {
+        Unit::whereKey($unitId)->lockForUpdate()->first();
+    }
+
+    private function sendStatusMail(BookingRequest $booking): void
+    {
+        try {
+            Mail::to($booking->email)->send(new BookingStatusMail($booking->fresh('unit')));
+        } catch (\Throwable $e) {
+            // The status change is saved; a mail failure must not undo it.
+            \Illuminate\Support\Facades\Log::error('Status email failed', ['booking' => $booking->reference, 'error' => $e->getMessage()]);
         }
-
-        return $booking;
     }
 }

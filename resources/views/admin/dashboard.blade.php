@@ -20,9 +20,9 @@
     </x-slot>
 
     <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-        <a href="{{ route('admin.booking-requests.index', ['status' => 'pending']) }}" class="stat bg-base-100 border border-base-300 rounded-box hover:border-warning transition-colors">
+        <a href="{{ route('admin.booking-requests.index', ['status' => 'pending']) }}" class="stat bg-base-100 border border-base-300 rounded-box hover:border-accent transition-colors">
             <div class="stat-title">En attente</div>
-            <div class="stat-value text-warning">{{ $pendingCount }}</div>
+            <div class="stat-value text-accent">{{ $pendingCount }}</div>
             <div class="stat-desc">demandes à confirmer</div>
         </a>
         <div class="stat bg-base-100 border border-base-300 rounded-box">
@@ -35,9 +35,9 @@
             <div class="stat-value">{{ $departuresToday->count() }}</div>
             <div class="stat-desc">clients à libérer</div>
         </div>
-        <a href="{{ route('admin.booking-requests.index', ['status' => 'checked_in']) }}" class="stat bg-base-100 border border-base-300 rounded-box hover:border-success transition-colors">
+        <a href="{{ route('admin.booking-requests.index', ['status' => 'checked_in']) }}" class="stat bg-base-100 border border-base-300 rounded-box hover:border-primary transition-colors">
             <div class="stat-title">En séjour</div>
-            <div class="stat-value text-success">{{ $inHouseCount }}</div>
+            <div class="stat-value text-primary">{{ $inHouseCount }}</div>
             <div class="stat-desc">sur {{ $unitsCount }} hébergement(s) actif(s)</div>
         </a>
     </div>

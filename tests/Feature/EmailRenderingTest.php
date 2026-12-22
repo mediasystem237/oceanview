@@ -63,4 +63,15 @@ class EmailRenderingTest extends TestCase
             'phone' => '237655000000',
         ])->assertRedirect(route('booking-requests.thank-you'));
     }
+
+    public function test_emails_use_the_ocean_palette_of_the_logo(): void
+    {
+        $booking = BookingRequest::factory()->create();
+
+        $html = (new NewBookingRequestMail($booking))->render();
+
+        $this->assertStringContainsString('#1a66e8', $html, 'Action button in azure.');
+        $this->assertStringContainsString('#0a2ea8', $html, 'Links in the logo dark blue.');
+        $this->assertStringNotContainsString('#18181b', $html, 'No leftover of the default black theme.');
+    }
 }

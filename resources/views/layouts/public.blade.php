@@ -26,10 +26,7 @@
         <meta property="og:image" content="{{ $pageImage }}">
         <meta name="twitter:card" content="summary_large_image">
 
-        <link rel="icon" href="{{ asset('images/logo.jpg') }}">
-
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
+        <x-favicon />
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -82,6 +79,7 @@
                     </div>
 
                     <div class="navbar-end gap-2">
+                        <x-currency-switcher class="hidden md:inline-flex" />
                         <x-language-switcher />
                         <a href="{{ route('units.index') }}" class="btn btn-accent btn-sm sm:btn-md">{{ __('Réserver') }}</a>
                     </div>
@@ -91,7 +89,17 @@
                     {{ $slot }}
                 </main>
 
-                <footer class="bg-neutral text-neutral-content mt-16">
+                @if($currencyNote = \App\Support\Currency::note())
+                    <p class="max-w-7xl mx-auto px-6 pt-8 text-xs text-base-content/60" role="note">{{ $currencyNote }}</p>
+                @endif
+
+                {{-- A page may dock a full-width band against the footer: no gap then --}}
+                @php $docked = isset($beforeFooter) && $beforeFooter->isNotEmpty(); @endphp
+                @if($docked)
+                    {{ $beforeFooter }}
+                @endif
+
+                <footer class="bg-neutral text-neutral-content {{ $docked ? '' : 'mt-16' }}">
                     <div class="max-w-7xl mx-auto px-6 py-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
                         <div>
                             <div class="flex items-center gap-2 mb-3">
@@ -117,6 +125,9 @@
                             <ul class="space-y-1 text-sm">
                                 <li>{{ config('hotel.address') }}</li>
                                 <li>{{ config('hotel.phone_display') }}</li>
+                                @if(config('hotel.phone_secondary'))
+                                    <li>{{ config('hotel.phone_secondary') }}</li>
+                                @endif
                                 <li>{{ config('hotel.email') }}</li>
                             </ul>
                         </div>
@@ -151,6 +162,7 @@
                     <li><a href="{{ route('about') }}">{{ __('À propos') }}</a></li>
                     <li><a href="{{ route('contact.create') }}">{{ __('Contact') }}</a></li>
                     <li class="mt-4"><x-language-switcher class="justify-start" /></li>
+                    <li class="mt-2"><x-currency-switcher class="justify-start" /></li>
                 </ul>
             </div>
         </div>

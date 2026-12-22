@@ -23,6 +23,7 @@
                 <span class="badge badge-secondary badge-soft mb-2">{{ $unit->typeLabel() }}</span>
                 <h1 class="text-3xl sm:text-4xl font-bold">{{ $unit->name }}</h1>
                 <p class="text-base-content/70 mt-1">{{ __(':count personne(s) maximum', ['count' => $unit->capacity]) }}@if($unit->min_nights > 1) · {{ __('séjour minimum :count nuits', ['count' => $unit->min_nights]) }}@endif</p>
+                <p class="text-sm mt-1"><a href="#emplacement" class="link link-hover text-primary">{{ config('hotel.address') }} · {{ __('Voir la carte') }}</a></p>
             </div>
         </div>
 
@@ -30,7 +31,7 @@
         @if($photos->isNotEmpty())
             <div class="grid grid-cols-4 grid-rows-2 gap-2 rounded-2xl overflow-hidden h-64 sm:h-96 mb-10 fade-up">
                 @foreach($photos->take(3) as $photo)
-                    <button type="button" onclick="document.getElementById('photos-dialog').showModal()"
+                    <button type="button" data-open-dialog="photos-dialog"
                             class="relative overflow-hidden group focus-visible:outline-2 focus-visible:outline-primary {{ $loop->first ? ($photos->count() > 1 ? 'col-span-4 sm:col-span-3 row-span-2' : 'col-span-4 row-span-2') : 'hidden sm:block col-span-1 row-span-1' }}"
                             aria-label="{{ __('Voir toutes les photos') }}">
                         <img src="{{ $loop->first ? $photoUrl($photo) : $photoUrl($photo, true) }}" alt="{{ $unit->name }}"
@@ -109,6 +110,11 @@
                     </div>
                 @endif
 
+                <div id="emplacement" class="scroll-mt-24">
+                    <h2 class="text-xl font-semibold mb-4">{{ __('Emplacement') }}</h2>
+                    <x-location-card />
+                </div>
+
                 @if(config('hotel.cancellation_policy') || config('hotel.house_rules'))
                     <div>
                         <h2 class="text-xl font-semibold mb-4">{{ __('Bon à savoir') }}</h2>
@@ -144,8 +150,7 @@
                         @if($unit->price_per_night)
                             <p class="text-sm text-base-content/60">
                                 {{ __('à partir de') }}
-                                <span class="text-2xl font-bold text-primary">{{ number_format($unit->price_per_night, 0, ',', ' ') }} FCFA</span>
-                                / {{ __('nuit') }}
+                                <x-price :amount="$unit->price_per_night" :suffix="'/ '.__('nuit')" class="text-2xl font-bold text-primary" />
                             </p>
                         @endif
 
@@ -190,6 +195,7 @@
                                     <div class="flex justify-between gap-2 font-semibold text-base border-t border-base-300 pt-2">
                                         <span>{{ __('Total') }}</span><span x-text="quote.total ?? @js(__('Sur demande'))"></span>
                                     </div>
+                                    <p class="text-xs text-base-content/60 text-right" x-show="quote.total_alt" x-text="quote.total_alt" :title="quote.currency_note"></p>
                                     <p class="text-xs text-base-content/60" x-show="quote.deposit">{{ __('Acompte à la confirmation :') }} <span x-text="quote.deposit"></span></p>
                                     <p class="text-xs text-warning" x-show="! quote.meets_min_nights" x-text="@js(__('Séjour minimum pour ces dates :')) + ' ' + quote.min_nights + ' ' + @js(__('nuit(s)'))"></p>
                                     <p class="text-xs text-error" x-show="! quote.available">{{ __('Ces dates ne sont plus disponibles.') }}</p>

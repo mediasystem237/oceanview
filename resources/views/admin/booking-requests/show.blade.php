@@ -7,6 +7,7 @@
         $progress = $due ? min(100, max(0, round($paid / $due * 100))) : 0;
         $isManager = auth()->user()->isManager();
         $transitions = $booking->allowedTransitions();
+        $billable = in_array($booking->status, \App\Models\BookingRequest::OCCUPIED_STATUSES, true);
         $buttonStyles = [
             'confirmed' => 'btn-success',
             'checked_in' => 'btn-primary',
@@ -31,6 +32,7 @@
                     <h2 class="font-semibold text-2xl text-base-content">{{ $booking->name }}</h2>
                     <x-booking-status-badge :status="$booking->status" />
                     <x-payment-status-badge :booking="$booking" />
+                    <x-guest-badges :guest="$booking->guest" />
                 </div>
                 <p class="text-sm text-base-content/60 mt-1">
                     <span class="font-mono">{{ $booking->reference }}</span> · {{ $booking->sourceLabel() }} · créée {{ $booking->created_at->locale('fr')->diffForHumans() }}
@@ -41,16 +43,16 @@
             <div class="flex flex-wrap gap-2">
                 @foreach($transitions as $target)
                     @if($target === 'cancelled')
-                        <button type="button" class="btn btn-sm {{ $buttonStyles[$target] }}" onclick="document.getElementById('cancel-modal').showModal()">
+                        <button type="button" class="btn btn-sm {{ $buttonStyles[$target] }}" data-open-dialog="cancel-modal">
                             {{ config('reservations.transition_labels.cancelled') }}
                         </button>
                     @elseif($target === 'checked_in')
-                        <button type="button" class="btn btn-sm {{ $buttonStyles[$target] }}" onclick="document.getElementById('checkin-modal').showModal()">
+                        <button type="button" class="btn btn-sm {{ $buttonStyles[$target] }}" data-open-dialog="checkin-modal">
                             {{ config('reservations.transition_labels.checked_in') }}
                         </button>
                     @else
                         <form method="POST" action="{{ route('admin.booking-requests.update', $booking) }}"
-                              @if($target === 'no_show') onsubmit="return confirm('Déclarer ce client en no-show ? Cette action est définitive.')" @endif>
+                              @if($target === 'no_show') data-confirm="Déclarer ce client en no-show ? Cette action est définitive." @endif>
                             @csrf
                             @method('patch')
                             <input type="hidden" name="status" value="{{ $target }}">
@@ -61,6 +63,11 @@
 
                 @if($booking->isActive())
                     <a href="{{ route('admin.booking-requests.edit', $booking) }}" class="btn btn-sm btn-outline">Modifier</a>
+                @endif
+                @if($billable && $due !== null)
+                    <a href="{{ route('admin.invoices.show', $booking) }}" class="btn btn-sm btn-outline">
+                        {{ $booking->status === 'checked_out' ? 'Facture' : 'Facture proforma' }}
+                    </a>
                 @endif
                 @if($booking->phone)
                     <a href="https://wa.me/{{ preg_replace('/\D/', '', $booking->phone) }}" target="_blank" rel="noopener" class="btn btn-sm btn-ghost">WhatsApp</a>
@@ -76,6 +83,18 @@
                     <li>{{ $error }}</li>
                 @endforeach
             </ul>
+        </div>
+    @endif
+
+    @if($booking->guest?->isAtRisk() && $booking->isActive())
+        <div role="alert" class="alert {{ $booking->guest->isBlacklisted() ? 'alert-error' : 'alert-warning' }} mb-6">
+            <span>
+                <strong>Client signalé.</strong>
+                @if($booking->guest->flag) {{ $booking->guest->flagLabel() }}{{ $booking->guest->flag_reason ? ' : '.$booking->guest->flag_reason : '' }}. @endif
+                @if($booking->guest->noShowCount() > 0) {{ $booking->guest->noShowCount() }} no-show(s) par le passé. @endif
+                Envisagez un acompte avant de confirmer.
+            </span>
+            <a href="{{ route('admin.guests.show', $booking->guest) }}" class="btn btn-sm">Voir la fiche</a>
         </div>
     @endif
 
@@ -118,7 +137,14 @@
 
                 <div class="card bg-base-100 border border-base-300">
                     <div class="card-body">
-                        <h3 class="card-title text-base">Client</h3>
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="card-title text-base">Client</h3>
+                            @if($booking->guest)
+                                <a href="{{ route('admin.guests.show', $booking->guest) }}" class="link link-hover text-sm">
+                                    Fiche client · {{ $booking->guest->bookingRequests->count() }} réservation(s)
+                                </a>
+                            @endif
+                        </div>
                         <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
                             <dt class="text-base-content/60">Nom</dt>
                             <dd>{{ $booking->name }}</dd>
@@ -178,7 +204,7 @@
                                             <span class="text-base-content/60">{{ $note->author?->name ?? 'Système' }} · {{ $note->created_at->format('d/m/Y H:i') }}</span>
                                         </div>
                                         @if($isManager || $note->user_id === auth()->id())
-                                            <form method="POST" action="{{ route('admin.notes.destroy', [$booking, $note]) }}" onsubmit="return confirm('Supprimer cette note ?')">
+                                            <form method="POST" action="{{ route('admin.notes.destroy', [$booking, $note]) }}" data-confirm="Supprimer cette note ?">
                                                 @csrf
                                                 @method('delete')
                                                 <button type="submit" class="btn btn-ghost btn-xs" aria-label="Supprimer la note">Supprimer</button>
@@ -229,6 +255,9 @@
                         @if($booking->discount_amount > 0)
                             <div class="flex justify-between"><dt class="text-base-content/60">Remise</dt><dd>− {{ $money($booking->discount_amount) }}</dd></div>
                         @endif
+                        @if($booking->extrasTotal() > 0)
+                            <div class="flex justify-between"><dt class="text-base-content/60">Extras</dt><dd>+ {{ $money($booking->extrasTotal()) }}</dd></div>
+                        @endif
                         <div class="flex justify-between font-semibold"><dt>Total dû</dt><dd>{{ $money($due) }}</dd></div>
                         <div class="flex justify-between"><dt class="text-base-content/60">Acompte demandé</dt><dd>{{ $money($booking->deposit_amount) }}</dd></div>
                         <div class="flex justify-between"><dt class="text-base-content/60">Encaissé</dt><dd class="text-success">{{ $money($paid) }}</dd></div>
@@ -245,6 +274,73 @@
                     @endif
                 </div>
             </div>
+
+            @if($billable)
+                <div class="card bg-base-100 border border-base-300">
+                    <div class="card-body">
+                        <h3 class="card-title text-base">Extras du séjour</h3>
+
+                        @if($booking->charges->isEmpty())
+                            <p class="text-sm text-base-content/60">Aucun extra (restaurant, bar, blanchisserie…).</p>
+                        @else
+                            <ul class="divide-y divide-base-200">
+                                @foreach($booking->charges as $charge)
+                                    <li class="py-2 flex items-start justify-between gap-2 text-sm">
+                                        <div class="min-w-0">
+                                            <div class="font-medium">{{ $money($charge->amount) }} <span class="font-normal text-base-content/70">· {{ $charge->description }}</span></div>
+                                            <div class="text-xs text-base-content/60">
+                                                {{ $charge->charged_on->format('d/m/Y') }} · {{ $charge->categoryLabel() }}
+                                                @if($charge->quantity > 1) · {{ $charge->quantity }} × {{ $money($charge->unit_price) }} @endif
+                                                · {{ $charge->author?->name }}
+                                            </div>
+                                        </div>
+                                        @if($isManager)
+                                            <form method="POST" action="{{ route('admin.charges.destroy', [$booking, $charge]) }}" data-confirm="Supprimer cet extra ? L'opération sera tracée dans l'historique.">
+                                                @csrf
+                                                @method('delete')
+                                                <button type="submit" class="btn btn-ghost btn-xs text-error" aria-label="Supprimer l'extra {{ $charge->description }}">Suppr.</button>
+                                            </form>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+
+                        <form method="POST" action="{{ route('admin.charges.store', $booking) }}" class="mt-4 space-y-2 border-t border-base-300 pt-4">
+                            @csrf
+                            <div class="grid grid-cols-2 gap-2">
+                                <fieldset class="fieldset py-0">
+                                    <legend class="fieldset-legend pt-0">Catégorie</legend>
+                                    <select name="category" class="select select-sm w-full" required>
+                                        @foreach(config('reservations.charge_categories') as $key => $label)
+                                            <option value="{{ $key }}" @selected(old('category') === $key)>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </fieldset>
+                                <fieldset class="fieldset py-0">
+                                    <legend class="fieldset-legend pt-0">Date</legend>
+                                    <input type="date" name="charged_on" required max="{{ now()->toDateString() }}" class="input input-sm w-full" value="{{ old('charged_on', now()->toDateString()) }}">
+                                </fieldset>
+                            </div>
+                            <fieldset class="fieldset py-0">
+                                <legend class="fieldset-legend pt-0">Désignation</legend>
+                                <input type="text" name="description" required maxlength="255" class="input input-sm w-full" placeholder="Ex. : dîner 2 couverts, 3 bières…" value="{{ old('description') }}">
+                            </fieldset>
+                            <div class="grid grid-cols-[5rem_1fr] gap-2">
+                                <fieldset class="fieldset py-0">
+                                    <legend class="fieldset-legend pt-0">Qté</legend>
+                                    <input type="number" name="quantity" min="1" max="999" step="1" required class="input input-sm w-full" value="{{ old('quantity', 1) }}">
+                                </fieldset>
+                                <fieldset class="fieldset py-0">
+                                    <legend class="fieldset-legend pt-0">Prix unitaire (FCFA)</legend>
+                                    <input type="number" name="unit_price" min="1" step="1" required class="input input-sm w-full" value="{{ old('unit_price') }}">
+                                </fieldset>
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-outline w-full">Ajouter l'extra</button>
+                        </form>
+                    </div>
+                </div>
+            @endif
 
             <div class="card bg-base-100 border border-base-300">
                 <div class="card-body">
@@ -269,7 +365,7 @@
                                     <div class="flex gap-1 shrink-0">
                                         <a href="{{ route('admin.payments.receipt', [$booking, $payment]) }}" class="btn btn-ghost btn-xs" aria-label="Télécharger le reçu {{ $payment->receiptNumber() }}">Reçu</a>
                                         @if($isManager)
-                                            <form method="POST" action="{{ route('admin.payments.destroy', [$booking, $payment]) }}" onsubmit="return confirm('Supprimer cet encaissement ? L\'opération sera tracée dans l\'historique.')">
+                                            <form method="POST" action="{{ route('admin.payments.destroy', [$booking, $payment]) }}" data-confirm="Supprimer cet encaissement ? L'opération sera tracée dans l'historique.">
                                                 @csrf
                                                 @method('delete')
                                                 <button type="submit" class="btn btn-ghost btn-xs text-error" aria-label="Supprimer l'encaissement">Suppr.</button>
@@ -348,7 +444,7 @@
                     <div role="alert" class="alert alert-info text-sm"><span>{{ $money($paid) }} ont été encaissés. Selon vos conditions d'annulation, enregistrez ensuite un remboursement si nécessaire.</span></div>
                 @endif
                 <div class="modal-action">
-                    <button type="button" class="btn btn-ghost" onclick="this.closest('dialog').close()">Retour</button>
+                    <button type="button" class="btn btn-ghost" data-close-dialog>Retour</button>
                     <button type="submit" class="btn btn-error">Confirmer l'annulation</button>
                 </div>
             </form>
@@ -386,7 +482,7 @@
                     <div role="alert" class="alert alert-warning text-sm"><span>Solde restant : {{ $money($balance) }}. Pensez à l'encaisser.</span></div>
                 @endif
                 <div class="modal-action">
-                    <button type="button" class="btn btn-ghost" onclick="this.closest('dialog').close()">Retour</button>
+                    <button type="button" class="btn btn-ghost" data-close-dialog>Retour</button>
                     <button type="submit" class="btn btn-primary">Enregistrer l'arrivée</button>
                 </div>
             </form>

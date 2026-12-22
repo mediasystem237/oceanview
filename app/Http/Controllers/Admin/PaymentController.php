@@ -7,6 +7,7 @@ use App\Models\BookingRequest;
 use App\Models\Payment;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class PaymentController extends Controller
@@ -15,7 +16,7 @@ class PaymentController extends Controller
     {
         $validated = $request->validate([
             'type' => ['required', Rule::in([Payment::TYPE_PAYMENT, Payment::TYPE_REFUND])],
-            'amount' => ['required', 'numeric', 'min:1'],
+            'amount' => ['required', 'numeric', 'decimal:0,2', 'min:1', 'max:999999999'],
             'method' => ['required', Rule::in(array_keys(config('reservations.payment_methods')))],
             'paid_at' => ['required', 'date', 'before_or_equal:today'],
             'reference' => ['nullable', 'string', 'max:100'],
@@ -26,14 +27,23 @@ class PaymentController extends Controller
             abort(403, 'Seul un gérant peut enregistrer un remboursement.');
         }
 
-        if ($validated['type'] === Payment::TYPE_REFUND && $validated['amount'] > $bookingRequest->amountPaid()) {
+        // The booking row is locked so two simultaneous refunds cannot both pass the "not more than paid" check.
+        $payment = DB::transaction(function () use ($validated, $bookingRequest, $request) {
+            $locked = BookingRequest::whereKey($bookingRequest->id)->lockForUpdate()->firstOrFail();
+
+            if ($validated['type'] === Payment::TYPE_REFUND && round((float) $validated['amount'], 2) > round($locked->amountPaid(), 2)) {
+                return null;
+            }
+
+            return $locked->payments()->create([
+                ...$validated,
+                'received_by' => $request->user()->id,
+            ]);
+        });
+
+        if (! $payment) {
             return back()->withInput()->with('error', 'Le remboursement dépasse le montant encaissé sur cette réservation.');
         }
-
-        $payment = $bookingRequest->payments()->create([
-            ...$validated,
-            'received_by' => $request->user()->id,
-        ]);
 
         $label = $payment->isRefund() ? 'Remboursement' : 'Paiement';
 

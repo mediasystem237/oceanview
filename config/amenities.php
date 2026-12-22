@@ -70,6 +70,10 @@ return [
     ],
 
     'services' => [
+        'wifi' => ['fr' => 'Wi-Fi', 'en' => 'Wi-Fi'],
+        'direct_beach' => ['fr' => 'Accès direct à la plage', 'en' => 'Direct beach access'],
+        'projector' => ['fr' => 'Écran projecteur Canal+', 'en' => 'Canal+ projector screen'],
+        'terrace' => ['fr' => 'Terrasse panoramique', 'en' => 'Panoramic terrace'],
         'restaurant' => ['fr' => 'Restaurant', 'en' => 'Restaurant'],
         'bar' => ['fr' => 'Bar', 'en' => 'Bar'],
         'pool' => ['fr' => 'Piscine', 'en' => 'Swimming pool'],
@@ -82,6 +86,17 @@ return [
         'laundry' => ['fr' => 'Blanchisserie', 'en' => 'Laundry service'],
         'airport_shuttle' => ['fr' => 'Navette sur demande', 'en' => 'Shuttle on request'],
         'beach_access' => ['fr' => 'Plages à proximité', 'en' => 'Beaches nearby'],
+    ],
+
+    'leisure' => [
+        'pool_party' => ['fr' => 'Piscine party', 'en' => 'Pool party'],
+        'board_games' => ['fr' => 'Jeux de société', 'en' => 'Board games'],
+        'quad' => ['fr' => 'Quad', 'en' => 'Quad biking'],
+        'petanque' => ['fr' => 'Pétanque', 'en' => 'Petanque'],
+        'bike' => ['fr' => 'Vélo', 'en' => 'Cycling'],
+        'darts' => ['fr' => 'Fléchettes', 'en' => 'Darts'],
+        'billiards' => ['fr' => 'Billard', 'en' => 'Billiards'],
+        'guided_tour' => ['fr' => "Balade guidée sur le fleuve et l'océan", 'en' => 'Guided river and ocean trip'],
     ],
 
 ];
