@@ -4,7 +4,8 @@
             'etablissement' => 'Établissement',
             'coordonnees' => 'Coordonnées',
             'banniere' => 'Bannière d\'accueil',
-            'services' => 'Services',
+            'a-propos' => 'Page À propos',
+            'services' => 'Avantages et loisirs',
             'reservations' => 'Réservations et acompte',
             'devises' => 'Devises (visiteurs étrangers)',
             'conditions' => 'Conditions et règlement',
@@ -104,6 +105,11 @@
                             <x-input-error :messages="$errors->get('phone_display')" />
                         </fieldset>
                         <fieldset class="fieldset">
+                            <x-input-label for="phone_secondary" value="Second téléphone (optionnel)" />
+                            <x-text-input id="phone_secondary" name="phone_secondary" type="text" placeholder="+237 6XX XXX XXX" :value="old('phone_secondary', $settings->phone_secondary)" />
+                            <x-input-error :messages="$errors->get('phone_secondary')" />
+                        </fieldset>
+                        <fieldset class="fieldset">
                             <x-input-label for="email" value="Email affiché sur le site" />
                             <x-text-input id="email" name="email" type="email" :value="old('email', $settings->email)" />
                             <x-input-error :messages="$errors->get('email')" />
@@ -130,6 +136,9 @@
                         <p class="text-sm text-base-content/60 mt-1">Les images défilent toutes les {{ config('hotel.hero_interval_seconds') }} secondes en haut de l'accueil. Préférez des photos en paysage (plage, piscine, vue mer) : elles sont redimensionnées et compressées automatiquement.</p>
                     </div>
                     <div class="space-y-3 min-w-0">
+                        <x-site-text-fields field="hero_title" label="Titre" :settings="$settings" />
+                        <x-site-text-fields field="hero_subtitle" label="Texte sous le titre" :settings="$settings" />
+
                         @if(! empty($settings->hero_images))
                             <div class="grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-5 gap-3">
                                 @foreach($settings->hero_images as $path)
@@ -160,11 +169,36 @@
                 </div>
             </section>
 
+            <section id="a-propos" class="card bg-base-100 border border-base-300 scroll-mt-24">
+                <div class="card-body grid xl:grid-cols-[18rem_minmax(0,1fr)] gap-x-10 gap-y-4">
+                    <div>
+                        <h3 class="font-semibold text-base">Page À propos</h3>
+                        <p class="text-sm text-base-content/60 mt-1">Grande image, titre et présentation de la page <a href="{{ route('about') }}" target="_blank" rel="noopener" class="link">À propos</a>. Si l'anglais est vide, le texte français est affiché.</p>
+                    </div>
+                    <div class="space-y-3 min-w-0">
+                        <x-site-text-fields field="about_title" label="Titre" :settings="$settings" />
+                        <x-site-text-fields field="about_subtitle" label="Slogan sous le titre" :settings="$settings" />
+                        <x-site-text-fields field="about_body" label="Présentation" :settings="$settings" />
+
+                        <fieldset class="fieldset">
+                            <x-input-label for="new_about_image" value="Grande image" />
+                            <img src="{{ \App\Support\PublicImage::url($settings->about_image ?: config('hotel.default_about_image')) }}" alt="" class="w-full max-w-lg aspect-video object-cover rounded-box">
+                            <input id="new_about_image" name="new_about_image" type="file" accept="image/jpeg,image/png,image/webp" class="file-input w-full max-w-lg">
+                            <p class="label whitespace-normal">JPG, PNG ou WebP, 10 Mo maximum. Préférez une photo en paysage.</p>
+                            @if($settings->about_image)
+                                <label class="label"><input type="checkbox" name="remove_about_image" value="1" class="checkbox checkbox-sm"> Revenir à l'image par défaut</label>
+                            @endif
+                            <x-input-error :messages="$errors->get('new_about_image')" />
+                        </fieldset>
+                    </div>
+                </div>
+            </section>
+
             <section id="services" class="card bg-base-100 border border-base-300 scroll-mt-24">
                 <div class="card-body grid xl:grid-cols-[18rem_minmax(0,1fr)] gap-x-10 gap-y-4">
                     <div>
-                        <h3 class="font-semibold text-base">Services de la résidence</h3>
-                        <p class="text-sm text-base-content/60 mt-1">Affichés sur l'accueil et sur chaque fiche d'hébergement.</p>
+                        <h3 class="font-semibold text-base">Avantages et services</h3>
+                        <p class="text-sm text-base-content/60 mt-1">Affichés sur l'accueil, la page À propos et chaque fiche d'hébergement. Les loisirs sont annoncés sans supplément pour les clients hébergés.</p>
                     </div>
                     <div class="min-w-0">
                         <div class="grid sm:grid-cols-2 2xl:grid-cols-3 gap-2">
@@ -177,6 +211,18 @@
                             @endforeach
                         </div>
                         <x-input-error :messages="$errors->get('services.*')" />
+
+                        <h4 class="font-semibold text-sm mt-6 mb-2">Loisirs</h4>
+                        <div class="grid sm:grid-cols-2 2xl:grid-cols-3 gap-2">
+                            @foreach(config('amenities.leisure') as $key => $labels)
+                                <label class="flex items-center gap-3 rounded-field border border-base-300 px-3 py-2.5 cursor-pointer hover:bg-base-200/60 has-checked:border-primary has-checked:bg-primary/5">
+                                    <input type="checkbox" name="leisure[]" value="{{ $key }}" class="checkbox checkbox-sm checkbox-primary"
+                                           @checked(in_array($key, old('leisure', $settings->leisure ?? []), true))>
+                                    <span class="text-sm">{{ $labels['fr'] }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                        <x-input-error :messages="$errors->get('leisure.*')" />
                     </div>
                 </div>
             </section>

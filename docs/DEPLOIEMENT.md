@@ -112,3 +112,10 @@ location ~* \.(jpg|jpeg|png|webp|svg|ico|woff2)$ { expires 30d; add_header Cache
 - [ ] Sessions et cache : `SESSION_DRIVER=file` et `CACHE_STORE=file` sur un serveur unique (chaque visiteur, robots compris, crée une session ; en base de données c'est une écriture MySQL par visite). Passer à Redis si l'hébergement en propose.
 - [ ] Envoi des emails : avec `QUEUE_CONNECTION=sync`, le client attend l'envoi SMTP après sa demande (1 à 5 secondes). Pour que la réponse soit immédiate : `QUEUE_CONNECTION=database` et un cron `* * * * * php artisan queue:work --stop-when-empty --max-time=55`.
 - [ ] Cloudflare (si utilisé) : activer Brotli et le cache des fichiers statiques (les fichiers sont déjà minifiés par `npm run build`).
+
+## 10. Mise à jour du 22 décembre 2026 (galerie, partenaires, textes du site)
+
+- [ ] `php artisan migrate --force` : 3 migrations. Elles importent les photos et les partenaires, et remplacent les contacts fictifs par ceux du dépliant (les contacts déjà saisis sont conservés).
+- [ ] `npm run build`, puis `php artisan optimize`.
+- [ ] `php.ini` : `upload_max_filesize = 12M`, `post_max_size = 200M`, `max_file_uploads = 20`. Avec les valeurs par défaut (2 Mo et 8 Mo), l'envoi de photos de téléphone échoue. Nginx : `client_max_body_size 200m`.
+- [ ] Extranet > Partenaires : envoyer les logos manquants. Vérifier que l'établissement a le droit d'afficher chaque logo.

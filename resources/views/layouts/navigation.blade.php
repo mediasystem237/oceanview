@@ -17,6 +17,8 @@
         'Établissement' => array_values(array_filter([
             ['route' => 'admin.units.index', 'pattern' => 'admin.units.*', 'label' => 'Hébergements', 'icon' => 'building'],
             $isManager ? ['route' => 'admin.rates.index', 'pattern' => 'admin.rates.*', 'label' => 'Tarifs', 'icon' => 'tag'] : null,
+            $isManager ? ['route' => 'admin.gallery.index', 'pattern' => 'admin.gallery.*', 'label' => 'Galerie', 'icon' => 'photo'] : null,
+            $isManager ? ['route' => 'admin.partners.index', 'pattern' => 'admin.partners.*', 'label' => 'Partenaires', 'icon' => 'star'] : null,
             $isManager ? ['route' => 'admin.settings.edit', 'pattern' => 'admin.settings.*', 'label' => 'Paramètres', 'icon' => 'cog'] : null,
         ])),
         'Équipe' => $isManager ? [
@@ -29,6 +31,8 @@
     ];
 
     $icons = [
+        'photo' => '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 19.5h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zM14.25 8.25h.008v.008h-.008V8.25z" />',
+        'star' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5z" />',
         'home' => '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />',
         'inbox' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125c0-.621.504-1.125 1.125-1.125h3.026a1.125 1.125 0 011.06.75l.665 1.994a1.125 1.125 0 001.06.75h3.218a1.125 1.125 0 001.06-.75l.665-1.994a1.125 1.125 0 011.06-.75h3.026c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-4.875zM3.375 13.125L5.25 5.25a1.125 1.125 0 011.09-.84h11.32c.513 0 .96.352 1.09.84l1.875 7.875" />',
         'calendar' => '<path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5m-9-6h.008v.008H12v-.008zM12 15h.008v.008H12V15zm0 2.25h.008v.008H12v-.008zM9.75 15h.008v.008H9.75V15zm0 2.25h.008v.008H9.75v-.008zM7.5 15h.008v.008H7.5V15zm0 2.25h.008v.008H7.5v-.008zm6.75-4.5h.008v.008h-.008v-.008zm0 2.25h.008v.008h-.008V15zm0 2.25h.008v.008h-.008v-.008zm2.25-4.5h.008v.008H16.5v-.008zm0 2.25h.008v.008H16.5V15z" />',

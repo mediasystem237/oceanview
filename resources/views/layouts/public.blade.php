@@ -119,6 +119,9 @@
                             <ul class="space-y-1 text-sm">
                                 <li>{{ config('hotel.address') }}</li>
                                 <li>{{ config('hotel.phone_display') }}</li>
+                                @if(config('hotel.phone_secondary'))
+                                    <li>{{ config('hotel.phone_secondary') }}</li>
+                                @endif
                                 <li>{{ config('hotel.email') }}</li>
                             </ul>
                         </div>

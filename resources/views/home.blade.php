@@ -9,10 +9,10 @@
         <div class="absolute inset-0 z-10 flex items-end pointer-events-none">
             <div class="max-w-6xl mx-auto px-6 pb-20 w-full text-neutral-content pointer-events-auto fade-up">
                 <h1 class="text-3xl sm:text-5xl font-bold max-w-2xl">
-                    {{ __('Votre résidence hôtelière au cœur de Kribi') }}
+                    {{ \App\Support\SiteText::get('hero_title') }}
                 </h1>
                 <p class="mt-4 max-w-xl text-base sm:text-lg opacity-90">
-                    {{ __('Appartements et chambres meublés, restaurant, bar et piscine dans un jardin tropical, à quelques minutes des plages de Kribi.') }}
+                    {{ \App\Support\SiteText::get('hero_subtitle') }}
                 </p>
                 <div class="mt-6 flex flex-wrap gap-3">
                     <a href="{{ route('units.index') }}" class="btn btn-accent">{{ __('Voir les hébergements') }}</a>
@@ -56,10 +56,12 @@
 
     @if(config('hotel.services'))
         <section class="max-w-7xl mx-auto px-6 pb-16">
-            <h2 class="text-2xl font-semibold mb-6">{{ __('Les services de la résidence') }}</h2>
+            <h2 class="text-2xl font-semibold mb-6">{{ __('Avantages et services') }}</h2>
             <x-hotel-services :services="config('hotel.services')" class="lg:grid-cols-4" />
         </section>
     @endif
+
+    <x-hotel-leisure :leisure="config('hotel.leisure')" class="max-w-7xl mx-auto px-6 pb-16" />
 
     @if($units->isNotEmpty())
         <section class="bg-base-200 py-16">
@@ -83,4 +85,6 @@
         <p class="text-base-content/70 mb-6 max-w-xl mx-auto">{{ __('Envoyez-nous une demande de réservation en ligne, nous vous confirmons la disponibilité rapidement.') }}</p>
         <a href="{{ route('units.index') }}" class="btn btn-accent btn-lg">{{ __('Voir les disponibilités') }}</a>
     </section>
+
+    <x-partners :partners="$partners" class="max-w-7xl mx-auto px-6 pb-8" />
 </x-public-layout>

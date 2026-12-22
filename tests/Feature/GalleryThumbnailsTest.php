@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\Support\Gallery;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class GalleryThumbnailsTest extends TestCase
 {
+    use RefreshDatabase;
+
     private string $dir;
 
     protected function setUp(): void

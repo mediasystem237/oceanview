@@ -5,19 +5,23 @@ use App\Http\Controllers\Admin\BlockedDateController;
 use App\Http\Controllers\Admin\BookingChargeController;
 use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\Admin\BookingNoteController;
+use App\Http\Controllers\Admin\PartnerController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\RateController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\BookingRequestController as AdminBookingRequestController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\GalleryPhotoController;
 use App\Http\Controllers\Admin\GuestController;
 use App\Http\Controllers\Admin\LoginEventController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UnitController as AdminUnitController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\AboutController;
 use App\Http\Controllers\BookingRequestController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\GuestBookingController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InvitationController;
@@ -61,13 +65,9 @@ Route::middleware('throttle:5,1')->group(function () {
 
 Route::get('/reservations/merci', [BookingRequestController::class, 'thankYou'])->name('booking-requests.thank-you');
 
-Route::get('/galerie', function () {
-    return view('gallery');
-})->name('gallery');
+Route::get('/galerie', [GalleryController::class, 'index'])->name('gallery');
 
-Route::get('/a-propos', function () {
-    return view('about');
-})->name('about');
+Route::get('/a-propos', [AboutController::class, 'index'])->name('about');
 
 Route::get('/contact', [ContactController::class, 'create'])->name('contact.create');
 
@@ -145,6 +145,14 @@ Route::middleware(['auth', 'idle'])->prefix('admin')->name('admin.')->group(func
         Route::put('/tarifs/periodes/{ratePeriod}', [RateController::class, 'update'])->name('rates.update');
         Route::delete('/tarifs/periodes/{ratePeriod}', [RateController::class, 'destroy'])->name('rates.destroy');
         Route::put('/tarifs/longs-sejours', [RateController::class, 'updateLongStay'])->name('rates.long-stay');
+
+        Route::get('/galerie', [GalleryPhotoController::class, 'index'])->name('gallery.index');
+        Route::post('/galerie', [GalleryPhotoController::class, 'store'])->name('gallery.store');
+        Route::put('/galerie', [GalleryPhotoController::class, 'update'])->name('gallery.update');
+
+        Route::get('/partenaires', [PartnerController::class, 'index'])->name('partners.index');
+        Route::post('/partenaires', [PartnerController::class, 'store'])->name('partners.store');
+        Route::put('/partenaires', [PartnerController::class, 'update'])->name('partners.update');
 
         Route::get('/parametres', [SettingController::class, 'edit'])->name('settings.edit');
         Route::put('/parametres', [SettingController::class, 'update'])->name('settings.update');

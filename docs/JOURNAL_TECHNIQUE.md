@@ -247,3 +247,17 @@ Les listes de réservations et le tableau de bord chargeaient tout l'historique 
 **Correctif** : deux points d'entrée Vite. `app.js` (site public et connexion : Alpine, calendrier de dates, actions `data-*`) et `admin.js` (extranet : éditeur riche, grille, cloche), chacun avec l'Alpine partagé en morceau commun. Police Figtree variable hébergée (`@fontsource-variable/figtree`, sous-ensemble latin téléchargé à la demande), retrait de `fonts.bunny.net` de la CSP. Galerie : miniatures WebP (`gallery:thumbnails`) avec repli sur l'original tant qu'elles n'existent pas.
 
 **Leçon réutilisable** : mesurer d'abord (les pages publiques ne font que 1 à 5 requêtes SQL : le problème était le poids envoyé, pas la base). Tout composant lourd réservé à un espace (admin) mérite son propre point d'entrée.
+
+## 2026-12-22 — Contenu du site géré depuis l'extranet (galerie, partenaires, textes)
+
+**Constat** : la page Galerie bouclait de 1 à 43 sur des fichiers fixes, avec une liste d'exclusion en configuration. Une comparaison des empreintes MD5 a montré 7 doublons exacts jamais remarqués, dont un dans le diaporama d'accueil.
+
+**Correctif** : tables `gallery_photos` et `partners`, remplies par leur migration (le contenu arrive en production avec `migrate --force`, sans seeder). Un seul formulaire par page : l'ordre des champs envoyés donne l'ordre d'affichage, donc le glisser-déposer ne fait que déplacer les cartes dans la page. Textes en français et en anglais dans `hotel_settings.texts`, valeurs par défaut dans `config/site_texts.php`, lecture par `App\Support\SiteText`.
+
+**Pièges évités** :
+- Une image livrée avec le code (`images/...`) n'est jamais effacée du disque : elle sert ailleurs et reviendrait au déploiement suivant. Seuls les fichiers envoyés par le gérant le sont (`PublicImage::deletable`), et après l'enregistrement en base.
+- Quand le gérant change le texte français sans traduire, l'anglais affiche ce texte français, et non l'ancienne traduction par défaut qui ne correspond plus.
+- L'ordre vient des clés brutes de la requête : `validated()` ne garantit pas de conserver l'ordre envoyé.
+- Dans un attribut de composant Blade (`:value="..."`), des guillemets doubles imbriqués cassent la compilation : utiliser des guillemets simples et la concaténation.
+
+**Leçon réutilisable** : une migration qui touche des réglages existants ne remplace que les valeurs fictives connues, jamais ce qu'une personne a saisi ; un test exécute la migration sur une base déjà remplie pour le prouver.
