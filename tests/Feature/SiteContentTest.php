@@ -182,4 +182,14 @@ class SiteContentTest extends TestCase
         $this->assertContains('direct_beach', $settings->services);
         $this->assertContains('billiards', $settings->leisure);
     }
+
+    public function test_every_service_and_leisure_has_its_own_icon(): void
+    {
+        $keys = array_keys(config('amenities.services') + config('amenities.leisure'));
+        $icons = config('amenity_icons');
+
+        $this->assertSame([], array_diff($keys, array_keys($icons)));
+        $this->assertSame($icons, array_unique($icons));
+        $this->get(route('about'))->assertSee($icons['wifi'], false)->assertSee($icons['billiards'], false);
+    }
 }
