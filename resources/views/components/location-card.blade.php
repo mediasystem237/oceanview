@@ -8,7 +8,15 @@
 
 <div {{ $attributes->merge(['class' => 'card bg-base-100 border border-base-300 overflow-hidden']) }}>
     @if($map && config('hotel.google_maps_embed_url'))
-        <iframe src="{{ config('hotel.google_maps_embed_url') }}" title="{{ __('Carte de situation') }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" class="w-full h-56 sm:h-72 border-b border-base-300"></iframe>
+        {{-- The map cannot be dragged, so the name stays exactly on the point; a tap opens Google Maps --}}
+        <div class="relative h-64 sm:h-80 overflow-hidden border-b border-base-300">
+            <iframe src="{{ config('hotel.google_maps_embed_url') }}" title="{{ __('Carte de situation') }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" tabindex="-1" class="w-full h-full pointer-events-none"></iframe>
+            <span class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[calc(100%+2.5rem)] flex flex-col items-center">
+                <span class="badge badge-primary badge-lg whitespace-nowrap font-semibold shadow-lg">{{ config('hotel.name') }}</span>
+                <span class="w-2 h-2 -mt-1 rotate-45 bg-primary"></span>
+            </span>
+            <a href="{{ config('hotel.map_url') ?: $directions }}" target="_blank" rel="noopener" class="absolute inset-0" aria-label="{{ __('Voir sur Google Maps') }} : {{ config('hotel.name') }}"></a>
+        </div>
     @endif
     <div class="card-body gap-3">
         @if($title)<h2 class="card-title text-base">{{ $title }}</h2>@endif

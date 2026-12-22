@@ -173,7 +173,7 @@
                             {{ __('Vos données servent uniquement à traiter votre demande.') }} <a href="{{ route('legal') }}" class="link">{{ __('Confidentialité') }}</a></p>
                     </div>
                 </div>
-                <x-location-card :map="false" :title="__('Emplacement')" class="mt-4" />
+                <x-location-card :title="__('Emplacement')" class="mt-4" />
             </aside>
         </form>
     </section>
